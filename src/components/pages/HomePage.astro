@@ -1,0 +1,30 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { HeroSection } from "@/components/sections/HeroSection";
+import { BookingOverlapSection } from "@/components/sections/BookingOverlapSection";
+import AboutGlobalSection from "@/components/sections/AboutGlobalSection.astro";
+import { SpecialtiesSection } from "@/components/sections/SpecialtiesSection";
+import { HowWeWorkSection } from "@/components/sections/HowWeWorkSection";
+import { InteractivePortalPreview } from "@/components/sections/InteractivePortalPreview";
+import { TeamAndTourSection } from "@/components/sections/TeamAndTourSection";
+import { TestimonialsAndFaqSection } from "@/components/sections/TestimonialsAndFaqSection";
+import { getDictionary, type Locale } from "@/i18n";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = getDictionary(locale);
+---
+
+<BaseLayout dict={dict} locale={locale} preloadHero={true}>
+  <HeroSection client:load dict={dict} locale={locale} />
+  <BookingOverlapSection client:visible dict={dict} locale={locale} />
+  <AboutGlobalSection locale={locale} />
+  <SpecialtiesSection client:visible dict={dict} locale={locale} />
+  <HowWeWorkSection client:visible dict={dict} locale={locale} />
+  <InteractivePortalPreview client:visible dict={dict} locale={locale} />
+  <TeamAndTourSection client:visible locale={locale} />
+  <TestimonialsAndFaqSection client:visible dict={dict} />
+</BaseLayout>

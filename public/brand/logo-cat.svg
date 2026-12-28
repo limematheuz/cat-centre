@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" fill="none">
+  <rect width="48" height="48" y="4" rx="14" fill="#0F2D3C"/>
+  <path d="M16 32c-3.5 0-6-2.8-6-6 0-4.2 3.5-7 7.5-7 2 0 3.8.8 5 2.2" stroke="#5BC0EB" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 19v18" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 20h8M34 20v17" stroke="#5BC0EB" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24" cy="13.5" r="2.5" fill="#C46841"/>
+  <text x="60" y="29" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" fill="#0F2D3C" letter-spacing="-0.6">CAT Centre</text>
+  <text x="60" y="45" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#1B6B93" letter-spacing="0.4">FISIOTERÀPIA · OSTEOPATIA</text>
+</svg>

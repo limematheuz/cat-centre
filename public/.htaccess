@@ -1,0 +1,38 @@
+# CAT Centre — Production Apache Rules & Legacy WordPress 301 Redirects
+RewriteEngine On
+
+# Force HTTPS
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Legacy WordPress URLs -> New Astro URLs
+Redirect 301 /ca/ /
+Redirect 301 /contacte/ /#cita
+Redirect 301 /contacto-es/ /es/#cita
+Redirect 301 /Fisioterapia/fisioterapia-cat/ /terapies/fisioterapia/
+Redirect 301 /Fisioterapia/fisioterapia-2/ /terapies/fisioterapia/
+Redirect 301 /Fisioterapia/osteopatia-cat/ /terapies/osteopatia/
+Redirect 301 /Fisioterapia/osteopatia/ /terapies/osteopatia/
+Redirect 301 /Fisioterapia/rpg-cat/ /terapies/rpg/
+Redirect 301 /Fisioterapia/rpg-reeducacion-postural-global/ /terapies/rpg/
+Redirect 301 /Fisioterapia/entrenador-personal-cat/ /terapies/entrenador-personal/
+Redirect 301 /Fisioterapia/entrenador-personal/ /terapies/entrenador-personal/
+Redirect 301 /Fisioterapia/homeopatia-cat/ /terapies/homeopatia/
+Redirect 301 /Fisioterapia/homeopatia/ /terapies/homeopatia/
+Redirect 301 /Fisioterapia/acupuntura-cat/ /terapies/acupuntura/
+Redirect 301 /Fisioterapia/acupuntura-torroella-de-montgri/ /terapies/acupuntura/
+Redirect 301 /Fisioterapia/hipopressius/ /terapies/hipopressius/
+Redirect 301 /Fisioterapia/hipopresivos/ /terapies/hipopressius/
+Redirect 301 /Fisioterapia/podologia/ /terapies/podologia/
+Redirect 301 /Fisioterapia/podologia-es/ /terapies/podologia/
+Redirect 301 /Fisioterapia/psiconeuroimmunologia/ /terapies/pnie/
+Redirect 301 /aviso-legal/ /avis-legal/
+
+# Security headers
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(webp|png|jpg|jpeg|svg|woff2|js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

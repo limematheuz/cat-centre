@@ -1,0 +1,200 @@
+---
+import { BUSINESS } from "@/data/business";
+import { THERAPIES } from "@/data/therapies";
+import { VERIFIED_REVIEWS } from "@/data/reviews";
+import { LOCALE_META, LOCALES, type Dictionary, type Locale } from "@/i18n";
+
+interface Props {
+  dict: Dictionary;
+  locale: Locale;
+  title?: string;
+  description?: string;
+  keywords?: string;
+  canonicalPath?: string;
+  ogImage?: string;
+  includeFaqSchema?: boolean;
+  extraSchema?: Record<string, unknown>[];
+  noindex?: boolean;
+  preloadHero?: boolean;
+}
+
+const {
+  dict,
+  locale,
+  title = dict.seo.title,
+  description = dict.seo.description,
+  keywords = dict.seo.keywords,
+  canonicalPath,
+  ogImage = "/og-cat-centre.png",
+  includeFaqSchema = true,
+  extraSchema = [],
+  noindex = false,
+  preloadHero = false,
+} = Astro.props;
+
+const resolvedPath = canonicalPath ?? Astro.url.pathname;
+const canonicalUrl = new URL(resolvedPath, BUSINESS.siteUrl).href;
+const ogImageUrl = new URL(ogImage, BUSINESS.siteUrl).href;
+const hreflang = LOCALE_META[locale].hreflang;
+
+const medicalBusinessSchema: Record<string, unknown> = {
+  "@type": ["MedicalBusiness", "Physiotherapy"],
+  "@id": `${BUSINESS.siteUrl}/#organization`,
+  name: BUSINESS.fullName,
+  alternateName: ["CAT Centre", "Fisioteràpia Osteopatia Torroella de Montgrí"],
+  url: BUSINESS.siteUrl,
+  logo: `${BUSINESS.siteUrl}/brand/cat-horizontal-color.svg`,
+  image: [ogImageUrl, `${BUSINESS.siteUrl}/images/hero-massage-cat-1600.webp`],
+  description,
+  telephone: BUSINESS.phoneMobile,
+  email: BUSINESS.email,
+  priceRange: "€€",
+  currenciesAccepted: "EUR",
+  openingHours: BUSINESS.schedule.schema,
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "09:00",
+      closes: "19:00",
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Saturday"],
+      opens: "10:00",
+      closes: "14:00",
+    },
+  ],
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: BUSINESS.address.street,
+    addressLocality: BUSINESS.address.town,
+    postalCode: BUSINESS.address.postalCode,
+    addressRegion: BUSINESS.address.province,
+    addressCountry: BUSINESS.address.country,
+  },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: BUSINESS.address.lat,
+    longitude: BUSINESS.address.lng,
+  },
+  contactPoint: {
+    "@type": "ContactPoint",
+    telephone: BUSINESS.phoneMobile,
+    email: BUSINESS.email,
+    contactType: "appointments",
+    areaServed: "ES",
+    availableLanguage: ["ca", "es", "en", "fr"],
+  },
+  areaServed: BUSINESS.nearbyTowns.map((t) => ({ "@type": "City", name: t })),
+  aggregateRating: {
+    "@type": "AggregateRating",
+    ratingValue: 5,
+    reviewCount: VERIFIED_REVIEWS.length,
+    bestRating: 5,
+    worstRating: 1,
+  },
+  review: VERIFIED_REVIEWS.slice(0, 5).map((r) => ({
+    "@type": "Review",
+    author: { "@type": "Person", name: r.author_name },
+    reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 },
+    reviewBody: r.quote,
+  })),
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: dict.therapies.title,
+    itemListElement: THERAPIES.map((t) => ({
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "MedicalTherapy",
+        name: t.title[locale],
+        description: t.summary[locale],
+        url: `${BUSINESS.siteUrl}/terapies/${t.slug}/`,
+      },
+    })),
+  },
+};
+
+const graph: Record<string, unknown>[] = [
+  medicalBusinessSchema,
+  {
+    "@type": "WebSite",
+    "@id": `${BUSINESS.siteUrl}/#website`,
+    url: BUSINESS.siteUrl,
+    name: BUSINESS.name,
+    inLanguage: hreflang,
+  },
+  {
+    "@type": "WebPage",
+    "@id": `${canonicalUrl}#webpage`,
+    url: canonicalUrl,
+    name: title,
+    description,
+    inLanguage: hreflang,
+    isPartOf: { "@id": `${BUSINESS.siteUrl}/#website` },
+  },
+  ...extraSchema,
+];
+
+if (includeFaqSchema && dict.faq.items.length > 0) {
+  graph.push({
+    "@type": "FAQPage",
+    mainEntity: dict.faq.items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  });
+}
+
+const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": graph });
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="keywords" content={keywords} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<meta name="theme-color" content="#0D3B66" />
+
+{noindex ? (
+  <meta name="robots" content="noindex, nofollow" />
+) : (
+  <>
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href={canonicalUrl} />
+    {LOCALES.map((l) => (
+      <link
+        rel="alternate"
+        hreflang={LOCALE_META[l].hreflang}
+        href={new URL(LOCALE_META[l].path, BUSINESS.siteUrl).href}
+      />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={`${BUSINESS.siteUrl}/`} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:locale" content={hreflang.replace("-", "_")} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <script type="application/ld+json" set:html={jsonLd} />
+  </>
+)}
+
+{preloadHero && (
+  <link
+    rel="preload"
+    as="image"
+    type="image/webp"
+    imagesrcset="/images/hero-massage-cat-828.webp 828w, /images/hero-massage-cat-1600.webp 1600w"
+    imagesizes="100vw"
+    fetchpriority="high"
+  />
+)}

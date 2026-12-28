@@ -1,0 +1,73 @@
+---
+import "@/styles/globals.css";
+import SeoHead from "@/components/seo/SeoHead.astro";
+import { Navbar } from "@/components/sections/Navbar";
+import { Footer } from "@/components/sections/Footer";
+import type { Dictionary, Locale } from "@/i18n";
+
+interface Props {
+  dict: Dictionary;
+  locale: Locale;
+  title?: string;
+  description?: string;
+  keywords?: string;
+  canonicalPath?: string;
+  includeFaqSchema?: boolean;
+  extraSchema?: Record<string, unknown>[];
+  homePrefix?: string;
+  noindex?: boolean;
+  hidePublicChrome?: boolean;
+  preloadHero?: boolean;
+}
+
+const {
+  dict,
+  locale,
+  title,
+  description,
+  keywords,
+  canonicalPath,
+  includeFaqSchema = true,
+  extraSchema = [],
+  homePrefix = "",
+  noindex = false,
+  hidePublicChrome = false,
+  preloadHero = false,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <SeoHead
+      dict={dict}
+      locale={locale}
+      title={title}
+      description={description}
+      keywords={keywords}
+      canonicalPath={canonicalPath}
+      includeFaqSchema={includeFaqSchema}
+      extraSchema={extraSchema}
+      noindex={noindex}
+      preloadHero={preloadHero}
+    />
+  </head>
+  <body class="bg-canvas text-ink antialiased">
+    <a
+      href="#main-content"
+      class="visually-hidden fixed top-3 left-3 z-50 rounded-full bg-brand px-4 py-2 font-bold text-white shadow-md"
+    >
+      {dict.nav.skipToContent}
+    </a>
+
+    {!hidePublicChrome && (
+      <Navbar client:idle dict={dict} locale={locale} homePrefix={homePrefix} />
+    )}
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    {!hidePublicChrome && <Footer dict={dict} locale={locale} />}
+  </body>
+</html>

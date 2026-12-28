@@ -1,0 +1,20 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { getDictionary } from "@/i18n";
+
+const dict = getDictionary("es");
+---
+
+<BaseLayout
+  dict={dict}
+  locale="es"
+  title="Panel de Administración | CAT Centre"
+  description="Panel privado de administración de pacientes, trabajadores, contraseñas, pagos y ejercicios por zonas y 5 niveles."
+  homePrefix="/"
+  noindex={true}
+  hidePublicChrome={true}
+  includeFaqSchema={false}
+>
+  <AdminDashboard client:load />
+</BaseLayout>

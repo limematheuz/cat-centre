@@ -1,0 +1,48 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { BUSINESS } from "@/data/business";
+import { getDictionary } from "@/i18n";
+
+const dict = getDictionary("ca");
+---
+
+<BaseLayout
+  dict={dict}
+  locale="ca"
+  title="Política de Privacitat | CAT Centre Torroella de Montgrí"
+  description="Política de privacitat i protecció de dades RGPD de CAT — Centre d'Assistència Terapèutica, incloent el portal privat d'exercicis."
+  homePrefix="/"
+  includeFaqSchema={false}
+>
+  <section class="bg-canvas pt-32 pb-20">
+    <div class="mx-auto max-w-3xl px-5 sm:px-6 space-y-6">
+      <h1 class="font-display text-4xl font-extrabold text-navy">Política de Privacitat</h1>
+      <div class="cat-card p-7 space-y-5 text-sm leading-relaxed text-ink">
+        <div>
+          <h2 class="font-display text-lg font-bold text-navy">1. Responsable del tractament</h2>
+          <p class="mt-2">
+            {BUSINESS.legalName} (NIF {BUSINESS.nif}), titular de {BUSINESS.fullName}, domiciliat a {BUSINESS.address.street}, {BUSINESS.address.postalCode} {BUSINESS.address.town} ({BUSINESS.address.province}). Correu de contacte: {BUSINESS.email}.
+          </p>
+        </div>
+        <div>
+          <h2 class="font-display text-lg font-bold text-navy">2. Finalitat i base legal (RGPD Art. 6 i Art. 9)</h2>
+          <p class="mt-2">
+            Les dades del formulari de contacte s'utilitzen únicament per gestionar sol·licituds de cita. Les dades del portal privat d'exercicis (identificador d'usuari, pautes assignades i estat de vigència) es tracten exclusivament amb el consentiment del pacient per al seu seguiment terapèutic.
+          </p>
+        </div>
+        <div>
+          <h2 class="font-display text-lg font-bold text-navy">3. Seguretat i aïllament de dades</h2>
+          <p class="mt-2">
+            El portal aplica autenticació xifrada, polítiques d'aïllament per fila (Row Level Security) a la base de dades i enllaços temporals signats per a tots els documents PDF privats. Cap pacient no pot accedir a les dades ni pautes d'un altre usuari.
+          </p>
+        </div>
+        <div>
+          <h2 class="font-display text-lg font-bold text-navy">4. Drets de les persones usuàries</h2>
+          <p class="mt-2">
+            Pots exercir els drets d'accés, rectificació, supressió, oposició, limitació i portabilitat escrivint a {BUSINESS.email}.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

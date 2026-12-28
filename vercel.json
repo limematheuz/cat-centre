@@ -1,0 +1,45 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/ca", "destination": "/", "permanent": true },
+    { "source": "/ca/", "destination": "/", "permanent": true },
+    { "source": "/contacte", "destination": "/#cita", "permanent": true },
+    { "source": "/contacte/", "destination": "/#cita", "permanent": true },
+    { "source": "/contacto-es", "destination": "/es/#cita", "permanent": true },
+    { "source": "/contacto-es/", "destination": "/es/#cita", "permanent": true },
+    { "source": "/Fisioterapia/fisioterapia-cat/", "destination": "/terapies/fisioterapia/", "permanent": true },
+    { "source": "/Fisioterapia/fisioterapia-2/", "destination": "/terapies/fisioterapia/", "permanent": true },
+    { "source": "/Fisioterapia/osteopatia-cat/", "destination": "/terapies/osteopatia/", "permanent": true },
+    { "source": "/Fisioterapia/osteopatia/", "destination": "/terapies/osteopatia/", "permanent": true },
+    { "source": "/Fisioterapia/rpg-cat/", "destination": "/terapies/rpg/", "permanent": true },
+    { "source": "/Fisioterapia/rpg-reeducacion-postural-global/", "destination": "/terapies/rpg/", "permanent": true },
+    { "source": "/Fisioterapia/entrenador-personal-cat/", "destination": "/terapies/entrenador-personal/", "permanent": true },
+    { "source": "/Fisioterapia/entrenador-personal/", "destination": "/terapies/entrenador-personal/", "permanent": true },
+    { "source": "/Fisioterapia/homeopatia-cat/", "destination": "/terapies/homeopatia/", "permanent": true },
+    { "source": "/Fisioterapia/homeopatia/", "destination": "/terapies/homeopatia/", "permanent": true },
+    { "source": "/Fisioterapia/acupuntura-cat/", "destination": "/terapies/acupuntura/", "permanent": true },
+    { "source": "/Fisioterapia/acupuntura-torroella-de-montgri/", "destination": "/terapies/acupuntura/", "permanent": true },
+    { "source": "/Fisioterapia/hipopressius/", "destination": "/terapies/hipopressius/", "permanent": true },
+    { "source": "/Fisioterapia/hipopresivos/", "destination": "/terapies/hipopressius/", "permanent": true },
+    { "source": "/Fisioterapia/podologia/", "destination": "/terapies/podologia/", "permanent": true },
+    { "source": "/Fisioterapia/podologia-es/", "destination": "/terapies/podologia/", "permanent": true },
+    { "source": "/Fisioterapia/psiconeuroimmunologia/", "destination": "/terapies/pnie/", "permanent": true },
+    { "source": "/aviso-legal/", "destination": "/avis-legal/", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/_astro/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ]
+}

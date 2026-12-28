@@ -1,0 +1,575 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/dm-sans";
+
+@theme {
+  /* CAT Centre — Brandbook v3 Official Typography */
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Nunito Variable", "Nunito", system-ui, -apple-system, sans-serif;
+  --font-accent: "DM Sans Variable", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
+
+  /* 60% Neutros Clínicos Luminosos */
+  --color-surface: #ffffff;
+  --color-canvas: #f4f8fa;
+  --color-surface-alt: #e6edf3;
+  --color-border-subtle: #d4e1ec;
+
+  /* 30% Estructura Médica & Alto Contraste */
+  --color-navy: #0d3b66;
+  --color-navy-soft: #1b4965;
+  --color-ink: #102438;
+  --color-muted: #4a607a;
+
+  /* 10% Acentos de Salud, Terapia Manual & Vitalidad */
+  --color-brand: #00a896;
+  --color-brand-hover: #008b7b;
+  --color-brand-bright: #00b4d8;
+  --color-brand-sky: #e6f7f5;
+  --color-brand-sky-deep: #bfece6;
+  --color-amber: #ff8821;
+
+  /* Compatibility aliases for /portal/ & /admin/ */
+  --color-stone: #e6edf3;
+  --color-stone-deep: #d4e1ec;
+  --color-border-field: #7a91a8;
+  --color-terracotta: #ff8821;
+  --color-terracotta-dark: #b85600;
+  --color-terracotta-soft: #fff3e6;
+
+  /* Semantic Status */
+  --color-ok: #0e7a56;
+  --color-ok-soft: #e6f7f0;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fff4df;
+  --color-alert: #9a3412;
+  --color-alert-hover: #7c2d12;
+  --color-alert-soft: #fdf2ec;
+  --color-alert-border: #dfa382;
+}
+
+:root {
+  color-scheme: light;
+  accent-color: #00a896;
+  scrollbar-color: #7a91a8 #e6edf3;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--color-brand-sky-deep);
+  color: var(--color-navy);
+}
+
+.font-accent {
+  font-family: var(--font-accent);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.visually-hidden:focus {
+  position: fixed;
+  width: auto;
+  height: auto;
+  margin: 0;
+  clip: auto;
+  white-space: normal;
+}
+
+/* Signature Glassmorphism Surfaces (Wellnest + CAT Brandbook v3) */
+.cat-glass-pill {
+  background: rgba(13, 59, 102, 0.42);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 30px rgba(7, 28, 48, 0.18);
+}
+
+.cat-glass-pill-scrolled {
+  background: rgba(13, 59, 102, 0.9);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 36px rgba(13, 59, 102, 0.24);
+}
+
+.cat-glass-card {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: 0 20px 50px rgba(7, 28, 48, 0.26);
+}
+
+.cat-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--color-brand-sky);
+  color: var(--color-navy);
+  border: 1px solid var(--color-brand-sky-deep);
+  padding: 0.32rem 0.85rem;
+  font-family: var(--font-accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cat-eyebrow-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: rgba(0, 180, 216, 0.14);
+  color: #b7ecf7;
+  border: 1px solid rgba(0, 180, 216, 0.32);
+  padding: 0.32rem 0.85rem;
+  font-family: var(--font-accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Official Brandbook v3 Grid Texture (for Deep Navy sections) */
+.cat-navy-grid {
+  background-color: var(--color-navy);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Brandbook v3 3-Tier Pill Button Hierarchy (rounded-full) */
+.cat-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 9999px;
+  background-color: var(--color-brand);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  padding: 0.76rem 1.4rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.cat-btn-primary:hover:not(:disabled) {
+  background-color: var(--color-brand-hover);
+  box-shadow: 0 10px 24px rgba(0, 168, 150, 0.28);
+  transform: translateY(-1px);
+}
+
+.cat-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cat-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 9999px;
+  background-color: var(--color-navy);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  padding: 0.76rem 1.4rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.cat-btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-navy-soft);
+  transform: translateY(-1px);
+}
+
+.cat-btn-tertiary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--color-surface-alt);
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-weight: 700;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid var(--color-border-subtle);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.cat-btn-tertiary:hover:not(:disabled) {
+  background-color: var(--color-brand-sky);
+  border-color: var(--color-brand);
+}
+
+.cat-btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 600;
+  padding: 0.68rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.cat-btn-glass:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+.cat-btn-danger-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--color-alert-soft);
+  color: var(--color-alert);
+  font-weight: 700;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--color-alert-border);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.cat-btn-danger-soft:hover:not(:disabled) {
+  background-color: #fbe5d9;
+}
+
+.cat-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--color-alert);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.cat-btn-danger:hover:not(:disabled) {
+  background-color: var(--color-alert-hover);
+}
+
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  padding: 0.25rem 0.78rem;
+  font-family: var(--font-accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  background-color: var(--color-brand-sky);
+  color: var(--color-navy);
+  border: 1px solid var(--color-brand-sky-deep);
+}
+
+/* Native Animations */
+@keyframes cat-float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes cat-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cat-animate-in {
+  animation: cat-fade-up 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cat-animate-in-delay-1 {
+  animation: cat-fade-up 680ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+.cat-animate-in-delay-2 {
+  animation: cat-fade-up 680ms cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
+}
+
+.cat-float-soft {
+  animation: cat-float-soft 5.5s ease-in-out infinite;
+}
+
+/* Scroll-driven subtle fade reveal (progressive enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cat-reveal {
+      animation: cat-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 24%;
+    }
+  }
+}
+
+/* Native <dialog> scroll containment & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(94vw, 760px);
+  max-height: 92dvh;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(13, 59, 102, 0.58);
+  backdrop-filter: blur(6px);
+}
+
+/* Accessible Tabs Underline */
+.cat-tablist {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.cat-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-tab-btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.78rem 1rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cat-tab-btn:hover {
+  color: var(--color-navy);
+}
+
+.cat-tab-btn[aria-selected="true"] {
+  color: var(--color-brand);
+}
+
+.cat-tab-btn[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--color-brand);
+}
+
+/* Responsive Data Table */
+.cat-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.cat-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.cat-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-family: var(--font-accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.cat-table tbody td,
+.cat-table tbody th {
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid var(--color-surface-alt);
+  vertical-align: middle;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+@container (width < 760px) {
+  .cat-table,
+  .cat-table thead,
+  .cat-table tbody,
+  .cat-table tr,
+  .cat-table th,
+  .cat-table td {
+    display: block;
+  }
+
+  .cat-table thead {
+    display: none;
+  }
+
+  .cat-table tbody tr {
+    margin-block-end: 1rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+
+  .cat-table tbody th {
+    background: var(--color-surface-alt);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .cat-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+  }
+
+  .cat-table tbody td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-weight: 700;
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    flex-shrink: 0;
+  }
+}
+
+/* Native <details> FAQ chevron */
+details.cat-faq-item > summary {
+  list-style: none;
+}
+
+details.cat-faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.cat-faq-item[open] .cat-faq-chevron {
+  transform: rotate(180deg);
+}
+
+/* Form controls (inputs >= 16px per Brandbook v3) */
+.cat-input {
+  width: 100%;
+  border-radius: 0.95rem;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  padding: 0.72rem 0.95rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cat-input:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px rgba(0, 168, 150, 0.2);
+}
+
+.cat-input::placeholder {
+  color: #6b8096;
+}
+
+.cat-label {
+  display: block;
+  font-family: var(--font-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-navy);
+  margin-bottom: 0.35rem;
+}
+
+.cat-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 1.5rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}

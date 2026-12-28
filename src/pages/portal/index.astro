@@ -1,0 +1,20 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { PatientPortalApp } from "@/components/portal/PatientPortalApp";
+import { getDictionary } from "@/i18n";
+
+const dict = getDictionary("ca");
+---
+
+<BaseLayout
+  dict={dict}
+  locale="ca"
+  title="Àrea Privada de Pacients | CAT Centre"
+  description="Portal privat d'exercicis personalitzats amb vídeos i PDFs explicatius per a pacients i equip de CAT Centre."
+  homePrefix="/"
+  noindex={true}
+  hidePublicChrome={true}
+  includeFaqSchema={false}
+>
+  <PatientPortalApp client:load />
+</BaseLayout>
