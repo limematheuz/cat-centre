@@ -14,27 +14,12 @@ interface Props {
 
 const LAST_USER_STORAGE_KEY = "cat_last_login_user";
 
-const DEV_TEST_USERS: Array<{ email: string; role: "Admin" | "Trab." | "Pac." }> = [
-  { email: "elena@gmail.com", role: "Admin" },
-  { email: "periku@gmail.com", role: "Admin" },
-  { email: "trab@gmail.com", role: "Trab." },
-  { email: "trab2@gmail.com", role: "Trab." },
-  { email: "trab3@gmail.com", role: "Trab." },
-  { email: "pac1@gmail.com", role: "Pac." },
-  { email: "pac2@gmail.com", role: "Pac." },
-  { email: "pac3@gmail.com", role: "Pac." },
-];
-
 export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Props) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const devTestPassword = import.meta.env.DEV
-    ? (import.meta.env.PUBLIC_DEV_TEST_PASSWORD ?? "")
-    : "";
 
   useEffect(() => {
     try {
@@ -84,14 +69,6 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     await performLogin(identifier, password);
-  }
-
-  async function handleDevQuickLogin(email: string) {
-    setIdentifier(email);
-    if (devTestPassword) {
-      setPassword(devTestPassword);
-      await performLogin(email, devTestPassword);
-    }
   }
 
   return (
@@ -185,7 +162,7 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
                 autoCorrect="off"
                 enterKeyHint="next"
                 required
-                placeholder="elena@gmail.com"
+                placeholder="correu@exemple.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 className="cat-input"
@@ -236,33 +213,6 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
               {loading ? copy.signingIn : copy.signInBtn}
             </button>
           </form>
-
-          {import.meta.env.DEV && (
-            <div className="mt-6 rounded-2xl border border-border-subtle bg-surface p-4 space-y-2.5">
-              <p className="font-accent text-[11px] font-bold uppercase tracking-wider text-muted">
-                Acceso rápido pruebas (solo localhost)
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {DEV_TEST_USERS.map((u) => (
-                  <button
-                    key={u.email}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleDevQuickLogin(u.email)}
-                    className={`rounded-full border px-2.5 py-1 font-accent text-[11px] font-bold transition-colors cursor-pointer ${
-                      u.role === "Admin"
-                        ? "border-navy/25 bg-navy/8 text-navy hover:bg-navy hover:text-surface"
-                        : u.role === "Trab."
-                        ? "border-brand/30 bg-brand-sky text-navy hover:bg-brand hover:text-surface"
-                        : "border-border-subtle bg-canvas text-muted hover:bg-surface-alt hover:text-navy"
-                    }`}
-                  >
-                    {u.role}: {u.email}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           <div className="mt-6 rounded-2xl border border-brand-sky-deep bg-brand-sky/70 p-4 text-xs leading-relaxed text-navy">
             <p className="font-bold mb-1">{copy.helpTitle}</p>

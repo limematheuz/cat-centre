@@ -1,4 +1,4 @@
-import { getSupabaseClient } from "@/lib/supabase-client";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase-client";
 import { toAuthEmail } from "@/lib/auth-identifier";
 import type { UserProfile } from "@/lib/types";
 
@@ -22,6 +22,13 @@ export const authRepository = {
   },
 
   async signIn(identifier: string, password: string): Promise<{ profile: UserProfile | null; error: string | null }> {
+    if (!isSupabaseConfigured) {
+      return {
+        profile: null,
+        error:
+          "Falta configurar PUBLIC_SUPABASE_URL i PUBLIC_SUPABASE_ANON_KEY a les variables d'entorn de Vercel.",
+      };
+    }
     const supabase = getSupabaseClient();
     const email = await this.resolveLoginEmail(identifier);
     if (!email || !password) {
