@@ -544,11 +544,14 @@ export function PatientsPanel({
                   />
                   <button
                     type="button"
+                    translate="no"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setShowPw((v) => !v)}
                     aria-label={showPw ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted hover:text-brand cursor-pointer"
+                    className="notranslate absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted hover:text-brand cursor-pointer"
                   >
-                    {showPw ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    <Eye className={showPw ? "hidden" : "h-4 w-4"} aria-hidden="true" />
+                    <EyeOff className={showPw ? "h-4 w-4" : "hidden"} aria-hidden="true" />
                   </button>
                 </div>
                 <button type="button" onClick={() => setPassword(generateClientPassword())} className="cat-btn-tertiary shrink-0 text-xs">

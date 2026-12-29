@@ -52,5 +52,19 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    optimizeDeps: {
+      include: [
+        "react",
+        "react-dom",
+        "react-dom/client",
+        "@supabase/supabase-js",
+        "date-fns",
+        "date-fns/locale",
+        "lucide-react",
+        "vaul",
+        "@dnd-kit/core",
+        "@dnd-kit/utilities",
+      ],
+    },
   },
 });

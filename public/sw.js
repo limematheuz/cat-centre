@@ -1,5 +1,5 @@
-const CACHE_NAME = "cat-centre-pwa-v1";
-const STATIC_ASSETS = ["/portal/", "/manifest.webmanifest", "/icons/pwa-192.png", "/icons/pwa-512.png"];
+const CACHE_NAME = "cat-centre-pwa-v2";
+const STATIC_ASSETS = ["/manifest.webmanifest", "/icons/pwa-192.png", "/icons/pwa-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

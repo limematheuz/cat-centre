@@ -17,6 +17,8 @@ export function getSupabaseClient(): SupabaseClient {
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: false,
+          // Prevent multi-tab / mobile WebView navigator.locks deadlocks on getSession()
+          lock: async (_name, _acquireTimeout, fn) => await fn(),
         },
       }
     );

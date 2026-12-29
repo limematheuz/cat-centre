@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { format, subDays } from "date-fns";
 import { ca, enGB, es, fr } from "date-fns/locale";
 import {
@@ -1040,8 +1040,31 @@ function PatientDashboardShell({
   );
 }
 
-export function PatientPortalApp() {
-  const [locale, setLocale] = useState<Locale>("ca");
+function detectInitialPortalLocale(): Locale {
+  if (typeof window === "undefined") return "ca";
+  const params = new URLSearchParams(window.location.search);
+  const langParam = params.get("lang");
+  if (langParam && ["ca", "es", "en", "fr"].includes(langParam)) {
+    return langParam as Locale;
+  }
+  try {
+    const saved = window.localStorage.getItem("cat_portal_locale");
+    if (saved && ["ca", "es", "en", "fr"].includes(saved)) {
+      return saved as Locale;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  const nav = (window.navigator?.language || "").toLowerCase();
+  if (nav.startsWith("es")) return "es";
+  if (nav.startsWith("en")) return "en";
+  if (nav.startsWith("fr")) return "fr";
+  if (nav.startsWith("ca")) return "ca";
+  return "ca";
+}
+
+function PatientPortalAppInner() {
+  const [locale, setLocaleState] = useState<Locale>("ca");
   const [booting, setBooting] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [zones, setZones] = useState<BodyZone[]>([]);
@@ -1051,21 +1074,46 @@ export function PatientPortalApp() {
   const [appointments, setAppointments] = useState<PatientUpcomingAppointment[]>([]);
   const [dataError, setDataError] = useState<string | null>(null);
 
+  const setLocale = useCallback((next: Locale) => {
+    setLocaleState(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = next;
+    }
+    try {
+      window.localStorage.setItem("cat_portal_locale", next);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const copy = getPortalCopy(locale);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const langParam = params.get("lang");
-    if (langParam && ["ca", "es", "en", "fr"].includes(langParam)) {
-      setLocale(langParam as Locale);
+    try {
+      window.sessionStorage.removeItem("cat_vite_reload");
+    } catch {
+      // Ignore storage errors
     }
+    const detected = detectInitialPortalLocale();
+    setLocaleState(detected);
+    document.documentElement.lang = detected;
 
-    authRepository
-      .getSessionUser()
+    let cancelled = false;
+    const timeout = new Promise<null>((resolve) => {
+      window.setTimeout(() => resolve(null), 3500);
+    });
+
+    Promise.race([authRepository.getSessionUser().catch(() => null), timeout])
       .then((user) => {
-        if (user) setProfile(user);
+        if (!cancelled && user) setProfile(user);
       })
-      .finally(() => setBooting(false));
+      .finally(() => {
+        if (!cancelled) setBooting(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const refreshBundle = useCallback(async () => {
@@ -1179,5 +1227,50 @@ export function PatientPortalApp() {
         onLogout={handleLogout}
       />
     </SidebarProvider>
+  );
+}
+
+class PortalErrorBoundary extends Component<
+  { children: ReactNode },
+  { retryKey: number; fatal: boolean }
+> {
+  state = { retryKey: 0, fatal: false };
+
+  componentDidCatch(error: Error, _info: ErrorInfo) {
+    // Auto-recover from browser-translate / extension DOM mutation errors (NotFoundError)
+    if (this.state.retryKey < 2) {
+      this.setState((s) => ({ retryKey: s.retryKey + 1, fatal: false }));
+    } else {
+      console.error("[PortalErrorBoundary]", error);
+      this.setState({ fatal: true });
+    }
+  }
+
+  render() {
+    if (this.state.fatal) {
+      return (
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas p-6 text-center">
+          <p className="font-display text-lg font-extrabold text-navy">
+            S&apos;ha produït un error visual al navegador.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="cat-btn-primary px-6 py-3 text-sm"
+          >
+            Recarregar portal
+          </button>
+        </div>
+      );
+    }
+    return <div key={this.state.retryKey}>{this.props.children}</div>;
+  }
+}
+
+export function PatientPortalApp() {
+  return (
+    <PortalErrorBoundary>
+      <PatientPortalAppInner />
+    </PortalErrorBoundary>
   );
 }

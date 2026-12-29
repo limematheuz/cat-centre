@@ -156,6 +156,7 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
                 id="email"
                 name="email"
                 type="text"
+                inputMode="email"
                 autoComplete="username"
                 spellCheck={false}
                 autoCapitalize="none"
@@ -179,21 +180,34 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
                   name="password"
                   type={showPw ? "text" : "password"}
                   autoComplete="current-password"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
                   enterKeyHint="done"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="cat-input pr-24"
+                  className="cat-input pr-28"
                 />
                 <button
                   type="button"
+                  translate="no"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowPw((v) => !v)}
                   aria-label={showPw ? copy.hidePassword : copy.showPassword}
                   aria-pressed={showPw}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-brand hover:bg-brand-sky cursor-pointer"
+                  className="notranslate absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-brand hover:bg-brand-sky cursor-pointer select-none"
                 >
-                  {showPw ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {showPw ? copy.hidePassword : copy.showPassword}
+                  <Eye
+                    className={showPw ? "hidden" : "h-3.5 w-3.5 shrink-0"}
+                    aria-hidden="true"
+                  />
+                  <EyeOff
+                    className={showPw ? "h-3.5 w-3.5 shrink-0" : "hidden"}
+                    aria-hidden="true"
+                  />
+                  <span className={showPw ? "hidden" : ""}>{copy.showPassword}</span>
+                  <span className={showPw ? "" : "hidden"}>{copy.hidePassword}</span>
                 </button>
               </div>
             </div>
@@ -209,8 +223,9 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
               disabled={loading}
               className="cat-btn-primary w-full py-3.5 text-sm"
             >
-              <LockKeyhole className="h-4 w-4" aria-hidden="true" />
-              {loading ? copy.signingIn : copy.signInBtn}
+              <LockKeyhole className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className={loading ? "hidden" : ""}>{copy.signInBtn}</span>
+              <span className={loading ? "" : "hidden"}>{copy.signingIn}</span>
             </button>
           </form>
 
