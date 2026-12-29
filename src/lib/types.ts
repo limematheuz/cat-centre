@@ -44,6 +44,12 @@ export interface ExerciseItem {
   created_at: string;
   updated_at: string;
   patient_note?: string;
+  custom_sets?: number;
+  custom_reps?: string;
+  estimated_minutes?: number;
+  scheduled_days?: number[];
+  therapist_name?: string;
+  program_title?: string;
 }
 
 export interface UserProfile {
@@ -81,13 +87,40 @@ export interface PatientAssignment {
   patient_id: string;
   exercise_id: string;
   patient_note: string;
+  custom_sets?: number;
+  custom_reps?: string;
+  estimated_minutes?: number;
+  scheduled_days?: number[];
+  therapist_name?: string;
+  program_title?: string;
   assigned_by: string | null;
   assigned_at: string;
+}
+
+export interface PatientExerciseLog {
+  id: string;
+  patient_id: string;
+  exercise_id: string;
+  completed_date: string;
+  pain_score: number | null;
+  feedback_note: string;
+  created_at: string;
+}
+
+export interface PatientUpcomingAppointment {
+  id: string;
+  appointment_date: string;
+  appointment_time: string;
+  therapy_slug: string;
+  therapy_title: string;
+  status: string;
+  notes: string;
 }
 
 export interface PatientOverviewRow extends UserProfile {
   subscription: PatientSubscription | null;
   assignments: PatientAssignment[];
+  recentLogs?: PatientExerciseLog[];
 }
 
 export interface ReviewItem {
@@ -134,4 +167,53 @@ export interface AppointmentRow {
   privacy_version?: string;
   created_at: string;
   updated_at: string;
+}
+
+export type CalendarEventColor =
+  | "sky"
+  | "amber"
+  | "violet"
+  | "rose"
+  | "emerald"
+  | "orange";
+
+export interface CalendarEventRow {
+  id: string;
+  title: string;
+  description: string;
+  start_at: string;
+  end_at: string;
+  all_day: boolean;
+  location: string;
+  color: CalendarEventColor;
+  blocks_public_slots: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UnifiedCalendarItem {
+  id: string;
+  source: "event" | "appointment";
+  title: string;
+  description: string;
+  start: Date;
+  end: Date;
+  allDay: boolean;
+  location: string;
+  color: CalendarEventColor;
+  blocksPublicSlots?: boolean;
+  rawEvent?: CalendarEventRow;
+  rawAppointment?: AppointmentRow;
+}
+
+export interface StaffRoutinePatientRow {
+  id: string;
+  full_name: string;
+  login_code: string;
+  is_active: boolean;
+  first_enrolled_at: string;
+  expires_at: string | null;
+  assignments: PatientAssignment[];
+  recentLogs?: PatientExerciseLog[];
 }

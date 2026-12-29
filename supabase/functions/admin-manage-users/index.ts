@@ -39,7 +39,7 @@ function normalizeIdentifier(raw: string): { loginCode: string; authEmail: strin
       throw new Error("Format de correu electrònic invàlid.");
     }
     const localPart = trimmed.split("@")[0].replace(/[^a-z0-9._-]/g, "-");
-    return { loginCode: localPart.slice(0, 40), authEmail: trimmed };
+    return { loginCode: trimmed.slice(0, 120) || localPart.slice(0, 40), authEmail: trimmed };
   }
   const clean = trimmed
     .normalize("NFD")
@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  // Verify caller is an active admin in BOTH app_metadata and public.profiles
+  // Verify caller is an active admin OR active worker (worker is strictly restricted below)
   const callerRoleMeta = userData.user.app_metadata?.role;
   const { data: callerProfile } = await adminClient
     .from("profiles")
@@ -95,30 +95,52 @@ Deno.serve(async (req: Request) => {
     .eq("id", userData.user.id)
     .maybeSingle();
 
-  if (callerRoleMeta !== "admin" || !callerProfile || callerProfile.role !== "admin" || !callerProfile.is_active) {
-    return jsonResponse({ ok: false, error: "Permís denegat. Només administradors." }, 403);
+  const isActiveAdmin =
+    callerRoleMeta === "admin" &&
+    callerProfile?.role === "admin" &&
+    callerProfile.is_active === true;
+  const isActiveWorker =
+    callerRoleMeta === "worker" &&
+    callerProfile?.role === "worker" &&
+    callerProfile.is_active === true;
+
+  if (!isActiveAdmin && !isActiveWorker) {
+    return jsonResponse({ ok: false, error: "Permís denegat. Només equip autoritzat." }, 403);
   }
 
   try {
     const body = await req.json();
     const action = String(body.action ?? "");
 
+    // Workers may ONLY create new patient accounts (never ping, admin/worker creation, edit, reset, or delete)
+    if (isActiveWorker) {
+      const requestedRole = body.role === "admin" ? "admin" : body.role === "worker" ? "worker" : "patient";
+      if (action !== "create_user" || requestedRole !== "patient") {
+        return jsonResponse({ ok: false, error: "Permís denegat. Només administradors." }, 403);
+      }
+    }
+
     if (action === "ping") {
-      return jsonResponse({ ok: true, adminId: callerProfile.id });
+      return jsonResponse({ ok: true, adminId: callerProfile!.id });
     }
 
     if (action === "create_user") {
-      const role = body.role === "worker" ? "worker" : "patient";
+      const role = body.role === "admin" ? "admin" : body.role === "worker" ? "worker" : "patient";
       const fullName = String(body.fullName ?? "").trim();
       if (!fullName) return jsonResponse({ ok: false, error: "El nom complet és obligatori." }, 400);
 
-      const { loginCode, authEmail } = normalizeIdentifier(String(body.loginCode ?? ""));
+      const { loginCode, authEmail: derivedAuthEmail } = normalizeIdentifier(String(body.loginCode ?? ""));
+      const customAuthEmail = String(body.authEmail ?? "").trim().toLowerCase();
+      if (customAuthEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customAuthEmail)) {
+        return jsonResponse({ ok: false, error: "Format de correu d'accés invàlid." }, 400);
+      }
+      const authEmail = customAuthEmail || derivedAuthEmail;
       const customPassword = String(body.password ?? "").trim();
       const generatedPassword = customPassword.length >= 6 ? customPassword : generateReadablePassword();
       const durationMonths = Math.min(24, Math.max(1, Number(body.durationMonths ?? 2)));
       const now = new Date();
-      const expiresAt = role === "worker" ? null : addMonthsIso(now, durationMonths);
-      const paymentStatus = role === "patient" && ["paid", "pending", "exempt"].includes(body.paymentStatus)
+      const expiresAt = role === "patient" ? addMonthsIso(now, durationMonths) : null;
+      const paymentStatus = isActiveAdmin && role === "patient" && ["paid", "pending", "exempt"].includes(body.paymentStatus)
         ? body.paymentStatus
         : "pending";
       const phone = String(body.phone ?? "").trim() || null;
@@ -287,15 +309,43 @@ Deno.serve(async (req: Request) => {
         updates.expires_at = body.expiresAt ? new Date(body.expiresAt).toISOString() : null;
       }
 
-      if (Object.keys(updates).length > 0) {
-        const { error: updErr } = await adminClient.from("profiles").update(updates).eq("id", userId);
-        if (updErr) return jsonResponse({ ok: false, error: updErr.message }, 400);
+      const authUpdates: { email?: string; email_confirm?: boolean; ban_duration?: string } = {};
+      if (typeof body.authEmail === "string" && body.authEmail.trim()) {
+        const nextEmail = body.authEmail.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+          return jsonResponse({ ok: false, error: "Format de correu d'accés invàlid." }, 400);
+        }
+        if (nextEmail !== target.auth_email.toLowerCase()) {
+          const { data: existing } = await adminClient
+            .from("profiles")
+            .select("id")
+            .eq("auth_email", nextEmail)
+            .neq("id", userId)
+            .maybeSingle();
+          if (existing) {
+            return jsonResponse({ ok: false, error: "Aquest correu d'accés ja està en ús." }, 409);
+          }
+          authUpdates.email = nextEmail;
+          authUpdates.email_confirm = true;
+          updates.auth_email = nextEmail;
+          if (target.login_code.includes("@")) {
+            updates.login_code = nextEmail;
+          }
+        }
       }
 
       if (typeof body.isActive === "boolean" && target.role !== "admin") {
-        await adminClient.auth.admin.updateUserById(userId, {
-          ban_duration: body.isActive ? "none" : "876000h",
-        });
+        authUpdates.ban_duration = body.isActive ? "none" : "876000h";
+      }
+
+      if (Object.keys(authUpdates).length > 0) {
+        const { error: authUpdErr } = await adminClient.auth.admin.updateUserById(userId, authUpdates);
+        if (authUpdErr) return jsonResponse({ ok: false, error: authUpdErr.message }, 400);
+      }
+
+      if (Object.keys(updates).length > 0) {
+        const { error: updErr } = await adminClient.from("profiles").update(updates).eq("id", userId);
+        if (updErr) return jsonResponse({ ok: false, error: updErr.message }, 400);
       }
 
       if (target.role === "patient" && body.subscription) {

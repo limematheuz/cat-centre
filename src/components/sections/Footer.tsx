@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clock, LockKeyhole, Mail, MapPin, MessageCircle, Phone, Shield } from "lucide-react";
+import { ArrowUpRight, Clock, LockKeyhole, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { BUSINESS } from "@/data/business";
 import { THERAPIES } from "@/data/therapies";
 import type { Dictionary, Locale } from "@/i18n";
@@ -116,13 +116,6 @@ export function Footer({ dict, locale, bookingHref = "#cita" }: Props) {
               >
                 <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
                 {dict.footer.portalLink}
-              </a>
-              <a
-                href="/admin/"
-                className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-white/62 hover:text-white"
-              >
-                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                {dict.footer.adminLink}
               </a>
             </div>
           </div>

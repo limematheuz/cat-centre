@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { Check, Copy, MessageCircle, X, KeyRound } from "lucide-react";
+import { useState } from "react";
+import { Check, Copy, MessageCircle, KeyRound } from "lucide-react";
 import { adminUsersRepository } from "@/repositories/admin-users.repository";
 import { formatShortDate } from "@/lib/auth-identifier";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export interface IssuedCredentials {
   fullName: string;
@@ -18,17 +25,7 @@ interface Props {
 }
 
 export function CredentialsDialog({ credentials, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (credentials) {
-      setCopied(false);
-      ref.current?.showModal();
-    } else if (ref.current?.open) {
-      ref.current.close();
-    }
-  }, [credentials]);
 
   if (!credentials) return null;
 
@@ -37,8 +34,8 @@ export function CredentialsDialog({ credentials, onClose }: Props) {
     `Portal: ${typeof window !== "undefined" ? `${window.location.origin}/portal/` : "https://www.fisioterapiaosteopatia.cat/portal/"}`,
     `Usuario: ${credentials.loginCode}`,
     `Contraseña: ${credentials.password}`,
-    credentials.role === "worker"
-      ? `Tipo: Trabajador (sin caducidad)`
+    credentials.role === "worker" || credentials.role === "admin"
+      ? `Tipo: Equipo CAT (sin caducidad)`
       : `Válido hasta: ${formatShortDate(credentials.expiresAt, "es")}`,
   ].join("\n");
 
@@ -51,56 +48,48 @@ export function CredentialsDialog({ credentials, onClose }: Props) {
   }
 
   return (
-    <dialog ref={ref} aria-labelledby="creds-dialog-title" onClose={onClose}>
-      <div className="w-[min(94vw,480px)] rounded-3xl border border-border-subtle bg-surface p-6 sm:p-7 shadow-2xl">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-sky text-brand">
+    <Dialog open={Boolean(credentials)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="w-[min(94vw,480px)]">
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-sky text-brand">
               <KeyRound className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h1 id="creds-dialog-title" className="font-display text-lg font-bold text-navy">
-                Credenciales generadas
-              </h1>
-              <p className="text-xs text-muted">{credentials.fullName}</p>
+              <DialogTitle>Credenciales generadas</DialogTitle>
+              <DialogDescription>{credentials.fullName}</DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1.5 text-muted hover:bg-stone cursor-pointer"
-            aria-label="Cerrar"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
+        </DialogHeader>
 
-        <p className="mt-4 rounded-xl bg-warn-soft px-3.5 py-2.5 text-xs font-semibold text-warn">
+        <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-xs font-semibold text-warn">
           Copia o envía esta contraseña ahora: por seguridad se guarda cifrada y no volverá a mostrarse.
         </p>
 
-        <div className="mt-4 space-y-2.5 rounded-2xl border border-border-subtle bg-stone/60 p-4 text-sm">
-          <div className="flex justify-between gap-2">
+        <div className="space-y-2.5 rounded-2xl border border-border-subtle bg-canvas p-4 text-sm">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-muted">Usuario:</span>
-            <code className="font-mono font-bold text-navy">{credentials.loginCode}</code>
+            <code className="font-mono font-bold text-navy break-all text-right">
+              {credentials.loginCode}
+            </code>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-muted">Contraseña:</span>
             <code className="font-mono text-base font-extrabold text-brand select-all">
               {credentials.password}
             </code>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-muted">Caducidad:</span>
             <span className="font-semibold text-navy tabular-nums">
-              {credentials.role === "worker"
+              {credentials.role === "worker" || credentials.role === "admin"
                 ? "Sin caducidad (fija)"
                 : formatShortDate(credentials.expiresAt, "es")}
             </span>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+        <div className="flex flex-col gap-2.5 sm:flex-row pt-1">
           <button type="button" onClick={handleCopy} className="cat-btn-secondary flex-1 text-sm">
             {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
             {copied ? "¡Copiado!" : "Copiar datos"}
@@ -115,7 +104,7 @@ export function CredentialsDialog({ credentials, onClose }: Props) {
             Enviar WhatsApp
           </a>
         </div>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

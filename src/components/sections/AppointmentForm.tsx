@@ -50,6 +50,8 @@ const COPY: Record<
     occupiedTag: string;
     reservedLabel: string;
     reservedNote: string;
+    portalHintTitle: string;
+    portalHintBody: string;
     notesPlaceholder: string;
     phonePlaceholder: string;
     namePlaceholder: string;
@@ -69,6 +71,8 @@ const COPY: Record<
     occupiedTag: "Ocupada",
     reservedLabel: "Hora reservada",
     reservedNote: "L'hora ha quedat bloquejada automàticament a la nostra agenda. L'equip et confirmarà la visita per telèfon o WhatsApp.",
+    portalHintTitle: "Inclou accés a la nostra App privada d'exercicis",
+    portalHintBody: "Després de la valoració a consulta, el teu fisioterapeuta t'activarà 2 mesos d'accés a l'Àrea Privada (/portal/) amb la teva rutina personalitzada en vídeo, calendari i seguiment del dolor.",
     notesPlaceholder: "Ex: dolor cervical des de fa 2 setmanes, valoració inicial...",
     phonePlaceholder: "638 00 00 00",
     namePlaceholder: "Nom i cognoms",
@@ -87,6 +91,8 @@ const COPY: Record<
     occupiedTag: "Ocupada",
     reservedLabel: "Hora reservada",
     reservedNote: "La hora ha quedado bloqueada automáticamente en nuestra agenda. Nuestro equipo confirmará tu cita por teléfono o WhatsApp.",
+    portalHintTitle: "Incluye acceso a nuestra App privada de ejercicios",
+    portalHintBody: "Tras la valoración en consulta, tu fisioterapeuta te activará 2 meses de acceso al Área Privada (/portal/) con tu rutina personalizada en vídeo, calendario y seguimiento del dolor.",
     notesPlaceholder: "Ej: dolor cervical desde hace 2 semanas, valoración inicial...",
     phonePlaceholder: "638 00 00 00",
     namePlaceholder: "Nombre y apellidos",
@@ -105,6 +111,8 @@ const COPY: Record<
     occupiedTag: "Booked",
     reservedLabel: "Reserved slot",
     reservedNote: "This hour is now locked in our clinic schedule. Our team will confirm by phone or WhatsApp.",
+    portalHintTitle: "Includes 2-month access to our Rehab App",
+    portalHintBody: "After your in-clinic assessment, your physiotherapist activates your private /portal/ account with personalized exercise videos, calendar, and pain progress tracking.",
     notesPlaceholder: "E.g. neck stiffness for 2 weeks, initial assessment...",
     phonePlaceholder: "+34 638 00 00 00",
     namePlaceholder: "Full name",
@@ -123,6 +131,8 @@ const COPY: Record<
     occupiedTag: "Occupé",
     reservedLabel: "Créneau réservé",
     reservedNote: "Ce créneau est bloqué dans notre agenda. Notre équipe confirmera par téléphone ou WhatsApp.",
+    portalHintTitle: "Inclut l'accès à notre App privée d'exercices",
+    portalHintBody: "Après votre bilan en cabinet, votre kinésithérapeute active 2 mois d'accès à l'espace privé (/portal/) avec vidéos personnalisées, calendrier et suivi de la douleur.",
     notesPlaceholder: "Ex : douleur cervicale depuis 2 semaines, bilan initial...",
     phonePlaceholder: "+34 638 00 00 00",
     namePlaceholder: "Nom complet",
@@ -259,6 +269,13 @@ export function AppointmentForm({
           <span className="text-brand-hover">{confirmedDateLabel} · {confirmedTimeLabel} h</span>
         </div>
         <p className="text-sm text-muted max-w-md mx-auto">{pc.reservedNote}</p>
+        <div className="mx-auto max-w-md rounded-2xl border border-brand-sky-deep bg-brand-sky/80 p-4 text-left space-y-1">
+          <p className="inline-flex items-center gap-1.5 font-display text-sm font-extrabold text-navy">
+            <Sparkles className="h-4 w-4 text-brand shrink-0" aria-hidden="true" />
+            {pc.portalHintTitle}
+          </p>
+          <p className="text-xs leading-relaxed text-navy/85">{pc.portalHintBody}</p>
+        </div>
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
           <a
             href={waSummary}

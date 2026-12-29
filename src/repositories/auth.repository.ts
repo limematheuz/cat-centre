@@ -3,9 +3,27 @@ import { toAuthEmail } from "@/lib/auth-identifier";
 import type { UserProfile } from "@/lib/types";
 
 export const authRepository = {
+  async resolveLoginEmail(identifier: string): Promise<string> {
+    const clean = identifier.trim().toLowerCase();
+    if (!clean) return "";
+    if (clean.includes("@")) return clean;
+    try {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase.rpc("resolve_login_email", {
+        p_identifier: clean,
+      });
+      if (!error && typeof data === "string" && data.trim()) {
+        return data.trim().toLowerCase();
+      }
+    } catch {
+      // Fall back to deterministic domain mapping
+    }
+    return toAuthEmail(clean);
+  },
+
   async signIn(identifier: string, password: string): Promise<{ profile: UserProfile | null; error: string | null }> {
     const supabase = getSupabaseClient();
-    const email = toAuthEmail(identifier);
+    const email = await this.resolveLoginEmail(identifier);
     if (!email || !password) {
       return { profile: null, error: "Introdueix el codi d'usuari i la contrasenya." };
     }
@@ -49,11 +67,53 @@ export const authRepository = {
     return data as UserProfile;
   },
 
-  async updateOwnPassword(newPassword: string): Promise<{ ok: boolean; error?: string }> {
+  async updateSelfProfile(input: {
+    fullName: string;
+    phone?: string | null;
+    contactEmail?: string | null;
+    authEmail?: string;
+  }): Promise<{ ok: boolean; profile?: UserProfile; emailChanged?: boolean; error?: string }> {
     const supabase = getSupabaseClient();
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) return { ok: false, error: error.message };
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) return { ok: false, error: "Sesión expirada. Vuelve a iniciar sesión." };
+
+    const { data, error } = await supabase.functions.invoke("self-manage-profile", {
+      body: { action: "update_profile", ...input },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (error) return { ok: false, error: error.message || "Error actualizando perfil." };
+    if (!data?.ok) return { ok: false, error: data?.error || "No se pudo actualizar el perfil." };
+
+    if (data.emailChanged) {
+      await supabase.auth.refreshSession().catch(() => {});
+    }
+    return {
+      ok: true,
+      profile: data.profile as UserProfile,
+      emailChanged: Boolean(data.emailChanged),
+    };
+  },
+
+  async updateSelfPassword(newPassword: string): Promise<{ ok: boolean; error?: string }> {
+    const supabase = getSupabaseClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) return { ok: false, error: "Sesión expirada. Vuelve a iniciar sesión." };
+
+    const { data, error } = await supabase.functions.invoke("self-manage-profile", {
+      body: { action: "update_password", newPassword },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (error) return { ok: false, error: error.message || "Error actualizando contraseña." };
+    if (!data?.ok) return { ok: false, error: data?.error || "No se pudo actualizar la contraseña." };
     return { ok: true };
+  },
+
+  async updateOwnPassword(newPassword: string): Promise<{ ok: boolean; error?: string }> {
+    return this.updateSelfPassword(newPassword);
   },
 
   async acceptPortalPrivacy(policyVersion = "1.0"): Promise<string> {

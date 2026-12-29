@@ -31,11 +31,18 @@ async function callAdminFunction<T = Record<string, unknown>>(payload: Record<st
 export const adminUsersRepository = {
   async listAllUsers(): Promise<PatientOverviewRow[]> {
     const supabase = getSupabaseClient();
-    const [{ data: profiles, error: pErr }, { data: subs }, { data: assigns }] = await Promise.all([
-      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-      supabase.from("patient_subscriptions").select("*"),
-      supabase.from("patient_exercise_assignments").select("*"),
-    ]);
+    const sinceDate = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    const [{ data: profiles, error: pErr }, { data: subs }, { data: assigns }, { data: logs }] =
+      await Promise.all([
+        supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+        supabase.from("patient_subscriptions").select("*"),
+        supabase.from("patient_exercise_assignments").select("*"),
+        supabase
+          .from("patient_exercise_logs")
+          .select("*")
+          .gte("completed_date", sinceDate)
+          .order("completed_date", { ascending: false }),
+      ]);
 
     if (pErr) throw new Error(pErr.message);
 
@@ -49,10 +56,18 @@ export const adminUsersRepository = {
       assignMap.set(a.patient_id, list);
     }
 
+    const logMap = new Map<string, import("@/lib/types").PatientExerciseLog[]>();
+    for (const l of (logs ?? []) as import("@/lib/types").PatientExerciseLog[]) {
+      const list = logMap.get(l.patient_id) ?? [];
+      list.push(l);
+      logMap.set(l.patient_id, list);
+    }
+
     return ((profiles ?? []) as UserProfile[]).map((p) => ({
       ...p,
       subscription: subMap.get(p.id) ?? null,
       assignments: assignMap.get(p.id) ?? [],
+      recentLogs: logMap.get(p.id) ?? [],
     }));
   },
 
@@ -60,6 +75,7 @@ export const adminUsersRepository = {
     role: "patient" | "worker";
     fullName: string;
     loginCode: string;
+    authEmail?: string;
     password?: string;
     phone?: string;
     contactEmail?: string;
@@ -83,6 +99,7 @@ export const adminUsersRepository = {
   async updateUser(input: {
     userId: string;
     fullName?: string;
+    authEmail?: string;
     phone?: string | null;
     contactEmail?: string | null;
     isActive?: boolean;

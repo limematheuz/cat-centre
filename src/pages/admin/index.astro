@@ -1,6 +1,5 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { getDictionary } from "@/i18n";
 
 const dict = getDictionary("es");
@@ -9,12 +8,21 @@ const dict = getDictionary("es");
 <BaseLayout
   dict={dict}
   locale="es"
-  title="Panel de Administración | CAT Centre"
-  description="Panel privado de administración de pacientes, trabajadores, contraseñas, pagos y ejercicios por zonas y 5 niveles."
+  title="Redirigiendo al Portal | CAT Centre"
+  description="Acceso unificado al portal privado y panel clínico de CAT Centre."
   homePrefix="/"
   noindex={true}
   hidePublicChrome={true}
   includeFaqSchema={false}
 >
-  <AdminDashboard client:load />
+  <meta http-equiv="refresh" content="0;url=/portal/" />
+  <div class="flex min-h-dvh items-center justify-center bg-canvas px-6 text-center">
+    <div class="space-y-3">
+      <p class="font-display text-lg font-bold text-navy">Redirigiendo al acceso unificado...</p>
+      <a href="/portal/" class="cat-btn-primary text-sm">Ir al portal</a>
+    </div>
+  </div>
+  <script is:inline>
+    window.location.replace("/portal/" + window.location.search);
+  </script>
 </BaseLayout>

@@ -51,6 +51,8 @@ export function ReviewsPanel() {
     await load();
   }
 
+  const statusLabel = (s: ReviewItem["status"]) =>
+    s === "approved" ? "Aprobada" : s === "rejected" ? "Oculta" : "Pendiente";
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -99,7 +101,7 @@ export function ReviewsPanel() {
                       : "bg-warn-soft text-warn"
                   }`}
                 >
-                  {r.status}
+                  {statusLabel(r.status)}
                 </span>
               </div>
               <div className="flex items-center gap-0.5 text-amber">

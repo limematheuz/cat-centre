@@ -1,53 +1,167 @@
-import { useEffect, useRef, useState } from "react";
-import { X, CheckSquare, Square, Save } from "lucide-react";
-import { adminUsersRepository } from "@/repositories/admin-users.repository";
-import type { BodyZone, ExerciseItem, PatientOverviewRow } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { CheckSquare, Save, Sparkles, Square } from "lucide-react";
+import { routinesRepository } from "@/repositories/routines.repository";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import type { BodyZone, ExerciseItem, PatientAssignment } from "@/lib/types";
+
+interface AssignablePatient {
+  id: string;
+  full_name: string;
+  assignments: PatientAssignment[];
+}
 
 interface Props {
-  patient: PatientOverviewRow | null;
+  patient: AssignablePatient | null;
   zones: BodyZone[];
   exercises: ExerciseItem[];
+  assignedBy?: string;
   onClose: () => void;
   onSaved: () => void;
 }
 
-export function PatientAssignmentsDialog({ patient, zones, exercises, onClose, onSaved }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
+interface DraftExercise {
+  note: string;
+  sets: number;
+  reps: string;
+  minutes: number;
+}
+
+const THERAPIST_OPTIONS = [
+  "Pere Pallejà",
+  "Elena",
+  "Patrícia",
+  "Albert",
+  "Laura",
+  "Frederic",
+];
+
+const WEEK_DAYS = [
+  { id: 1, label: "L" },
+  { id: 2, label: "M" },
+  { id: 3, label: "X" },
+  { id: 4, label: "J" },
+  { id: 5, label: "V" },
+  { id: 6, label: "S" },
+  { id: 7, label: "D" },
+];
+
+export function PatientAssignmentsDialog({
+  patient,
+  zones,
+  exercises,
+  assignedBy,
+  onClose,
+  onSaved,
+}: Props) {
   const [selectedZoneId, setSelectedZoneId] = useState<string>("");
-  const [selectedMap, setSelectedMap] = useState<Map<string, string>>(new Map());
+  const [levelFilter, setLevelFilter] = useState<number>(0); // 0 = all levels
+  const [selectedMap, setSelectedMap] = useState<Map<string, DraftExercise>>(new Map());
+  const [programTitle, setProgramTitle] = useState("Plan de Recuperación Activa");
+  const [therapistName, setTherapistName] = useState("Pere Pallejà");
+  const [scheduledDays, setScheduledDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (patient) {
-      const m = new Map<string, string>();
-      for (const a of patient.assignments) m.set(a.exercise_id, a.patient_note ?? "");
-      setSelectedMap(m);
-      setSelectedZoneId((prev) => prev || zones[0]?.id || "");
-      setErrorMsg(null);
-      ref.current?.showModal();
-    } else if (ref.current?.open) {
-      ref.current.close();
+    if (!patient) return;
+    const m = new Map<string, DraftExercise>();
+    for (const a of patient.assignments) {
+      m.set(a.exercise_id, {
+        note: a.patient_note ?? "",
+        sets: a.custom_sets ?? 3,
+        reps: a.custom_reps ?? "10 reps",
+        minutes: a.estimated_minutes ?? 4,
+      });
     }
+    const first = patient.assignments[0];
+    setProgramTitle(first?.program_title || "Plan de Recuperación Activa");
+    setTherapistName(first?.therapist_name || "Pere Pallejà");
+    setScheduledDays(
+      first?.scheduled_days && first.scheduled_days.length > 0
+        ? first.scheduled_days
+        : [1, 2, 3, 4, 5]
+    );
+    setSelectedMap(m);
+    setSelectedZoneId(zones[0]?.id || "");
+    setLevelFilter(0);
+    setErrorMsg(null);
   }, [patient, zones]);
 
   if (!patient) return null;
 
-  function toggleExercise(id: string) {
+  function toggleExercise(ex: ExerciseItem) {
     setSelectedMap((prev) => {
       const next = new Map(prev);
-      if (next.has(id)) next.delete(id);
-      else next.set(id, "");
+      if (next.has(ex.id)) {
+        next.delete(ex.id);
+      } else {
+        next.set(ex.id, {
+          note: "",
+          sets: 3,
+          reps: ex.dosage || "10 reps",
+          minutes: 4,
+        });
+      }
       return next;
     });
   }
 
-  function updateNote(id: string, note: string) {
+  function updateDraft(id: string, patch: Partial<DraftExercise>) {
     setSelectedMap((prev) => {
       const next = new Map(prev);
-      next.set(id, note);
+      const curr = next.get(id);
+      if (!curr) return prev;
+      next.set(id, { ...curr, ...patch });
       return next;
     });
+  }
+
+  function toggleDay(dayId: number) {
+    setScheduledDays((prev) =>
+      prev.includes(dayId)
+        ? prev.length > 1
+          ? prev.filter((d) => d !== dayId)
+          : prev
+        : [...prev, dayId].sort((a, b) => a - b)
+    );
+  }
+
+  function applyTemplate(preset: "cervical" | "lumbar" | "postural") {
+    const picked = new Map<string, DraftExercise>();
+    if (preset === "cervical") {
+      setProgramTitle("Plan Cervicalgia Inicial");
+      setScheduledDays([1, 2, 3, 4, 5]);
+      for (const ex of exercises.filter((e) => e.zone_id === "cervicals" && e.level <= 3)) {
+        picked.set(ex.id, { note: "Sin forzar el dolor", sets: 3, reps: ex.dosage || "10 reps", minutes: 4 });
+      }
+      setSelectedZoneId("cervicals");
+    } else if (preset === "lumbar") {
+      setProgramTitle("Plan Lumbalgia Activa");
+      setScheduledDays([1, 3, 5]);
+      for (const ex of exercises.filter((e) => e.zone_id === "lumbars" && e.level <= 3)) {
+        picked.set(ex.id, { note: "Respiración lenta y control", sets: 3, reps: ex.dosage || "10 reps", minutes: 5 });
+      }
+      setSelectedZoneId("lumbars");
+    } else {
+      setProgramTitle("Plan Higiene Postural");
+      setScheduledDays([1, 2, 3, 4, 5]);
+      for (const ex of exercises.filter(
+        (e) => (e.zone_id === "dorsals" || e.zone_id === "esquena") && e.level <= 2
+      )) {
+        picked.set(ex.id, { note: "Pausa activa al final del día", sets: 2, reps: ex.dosage || "10 reps", minutes: 4 });
+      }
+      setSelectedZoneId("dorsals");
+    }
+    setSelectedMap(picked);
   }
 
   function toggleGroup(items: ExerciseItem[]) {
@@ -56,7 +170,9 @@ export function PatientAssignmentsDialog({ patient, zones, exercises, onClose, o
       const next = new Map(prev);
       for (const ex of items) {
         if (allChecked) next.delete(ex.id);
-        else if (!next.has(ex.id)) next.set(ex.id, "");
+        else if (!next.has(ex.id)) {
+          next.set(ex.id, { note: "", sets: 3, reps: ex.dosage || "10 reps", minutes: 4 });
+        }
       }
       return next;
     });
@@ -67,11 +183,17 @@ export function PatientAssignmentsDialog({ patient, zones, exercises, onClose, o
     setSaving(true);
     setErrorMsg(null);
     try {
-      const payload = Array.from(selectedMap.entries()).map(([exerciseId, patientNote]) => ({
+      const payload = Array.from(selectedMap.entries()).map(([exerciseId, d]) => ({
         exerciseId,
-        patientNote,
+        patientNote: d.note,
+        customSets: d.sets,
+        customReps: d.reps,
+        estimatedMinutes: d.minutes,
+        scheduledDays,
+        therapistName,
+        programTitle,
       }));
-      await adminUsersRepository.setAssignments(patient.id, payload);
+      await routinesRepository.setPatientAssignments(patient.id, payload, assignedBy);
       onSaved();
       onClose();
     } catch (err) {
@@ -82,46 +204,149 @@ export function PatientAssignmentsDialog({ patient, zones, exercises, onClose, o
   }
 
   const zoneExercises = exercises.filter((e) => e.zone_id === selectedZoneId);
-  const allZoneChecked = zoneExercises.length > 0 && zoneExercises.every((e) => selectedMap.has(e.id));
+  const allZoneChecked =
+    zoneExercises.length > 0 && zoneExercises.every((e) => selectedMap.has(e.id));
+  const visibleLevels = levelFilter === 0 ? [1, 2, 3, 4, 5] : [levelFilter];
+  const totalMinutes = Array.from(selectedMap.values()).reduce((sum, d) => sum + d.minutes, 0);
 
   return (
-    <dialog ref={ref} aria-labelledby="assign-dialog-title" onClose={onClose}>
-      <div className="flex max-h-[90dvh] w-[min(95vw,860px)] flex-col overflow-hidden rounded-3xl border border-border-subtle bg-surface shadow-2xl">
-        <div className="flex items-center justify-between gap-4 border-b border-border-subtle px-6 py-4">
-          <div>
-            <h1 id="assign-dialog-title" className="font-display text-xl font-bold text-navy">
-              Ejercicios asignados · {patient.full_name}
-            </h1>
-            <p className="text-xs text-muted">
-              Selecciona zonas, niveles (1–5) o ejercicios concretos. Total seleccionados:{" "}
-              <strong className="text-brand tabular-nums">{selectedMap.size}</strong>
-            </p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-stone cursor-pointer" aria-label="Cerrar">
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
+    <Dialog open={Boolean(patient)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex max-h-[92dvh] w-[min(96vw,920px)] max-w-none flex-col gap-0 overflow-hidden p-0">
+        {/* Sticky Header */}
+        <DialogHeader className="border-b border-border-subtle px-5 py-4 sm:px-6">
+          <DialogTitle className="pr-8">
+            Rutina personalizada · {patient.full_name}
+          </DialogTitle>
+          <DialogDescription>
+            Configura el plan, días de práctica, fisioterapeuta y dosis por ejercicio.{" "}
+            <strong className="text-brand tabular-nums">
+              {selectedMap.size} ejercicios · ~{totalMinutes} min/sesión
+            </strong>
+          </DialogDescription>
+        </DialogHeader>
 
-        {/* Zone tabs */}
-        <div className="border-b border-border-subtle px-6 pt-2">
-          <div className="cat-tablist" role="tablist">
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-5">
+          {/* Plan Metadata & Quick Templates */}
+          <div className="rounded-2xl border border-border-subtle bg-canvas/80 p-4 space-y-3.5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="rt-title" className="text-xs">Nombre del plan</Label>
+                <Input
+                  id="rt-title"
+                  value={programTitle}
+                  onChange={(e) => setProgramTitle(e.target.value)}
+                  placeholder="Ej. Recuperación cervical"
+                  className="h-10 text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="rt-therapist" className="text-xs">Fisioterapeuta asignado</Label>
+                <select
+                  id="rt-therapist"
+                  value={therapistName}
+                  onChange={(e) => setTherapistName(e.target.value)}
+                  className="cat-input h-10 py-1.5 text-sm"
+                >
+                  {THERAPIST_OPTIONS.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5">
+                <p className="font-accent text-[11px] font-bold uppercase tracking-wider text-muted">
+                  Días pautados
+                </p>
+                <div className="grid grid-cols-7 gap-1.5 max-w-[300px]">
+                  {WEEK_DAYS.map((d) => {
+                    const on = scheduledDays.includes(d.id);
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => toggleDay(d.id)}
+                        className={cn(
+                          "h-9 w-9 rounded-full font-accent text-xs font-bold transition-colors cursor-pointer",
+                          on
+                            ? "bg-brand text-surface shadow-xs"
+                            : "border border-border-subtle bg-surface text-muted hover:text-navy"
+                        )}
+                      >
+                        {d.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="inline-flex items-center gap-1 font-accent text-[11px] font-bold uppercase tracking-wider text-muted">
+                  <Sparkles className="h-3 w-3 text-brand" aria-hidden="true" />
+                  Plantillas 1-clic
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate("cervical")}
+                    className="rounded-full border border-brand/30 bg-brand-sky px-3 py-1.5 text-[11px] font-bold text-navy hover:bg-brand hover:text-surface cursor-pointer"
+                  >
+                    Cervicalgia
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate("lumbar")}
+                    className="rounded-full border border-brand/30 bg-brand-sky px-3 py-1.5 text-[11px] font-bold text-navy hover:bg-brand hover:text-surface cursor-pointer"
+                  >
+                    Lumbalgia
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate("postural")}
+                    className="rounded-full border border-brand/30 bg-brand-sky px-3 py-1.5 text-[11px] font-bold text-navy hover:bg-brand hover:text-surface cursor-pointer"
+                  >
+                    Postural
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Wrapped Zone Selector (zero horizontal scroll) */}
+          <div className="flex flex-wrap gap-1.5">
             {zones.map((z) => {
               const zTotal = exercises.filter((e) => e.zone_id === z.id).length;
-              const zSelected = exercises.filter((e) => e.zone_id === z.id && selectedMap.has(e.id)).length;
+              const zSelected = exercises.filter(
+                (e) => e.zone_id === z.id && selectedMap.has(e.id)
+              ).length;
+              const active = selectedZoneId === z.id;
               return (
                 <button
                   key={z.id}
                   type="button"
-                  role="tab"
-                  aria-selected={selectedZoneId === z.id}
-                  onClick={() => setSelectedZoneId(z.id)}
-                  className="cat-tab-btn text-xs sm:text-sm"
+                  onClick={() => {
+                    setSelectedZoneId(z.id);
+                    setLevelFilter(0);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer tabular-nums",
+                    active
+                      ? "bg-navy text-surface shadow-xs"
+                      : "border border-border-subtle bg-surface text-navy hover:bg-brand-sky"
+                  )}
                 >
-                  {z.title_es}
+                  <span>{z.title_es}</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                      zSelected > 0 ? "bg-brand text-white" : "bg-stone text-muted"
-                    }`}
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px]",
+                      zSelected > 0
+                        ? "bg-brand text-surface"
+                        : active
+                        ? "bg-white/20 text-white"
+                        : "bg-surface-alt text-muted"
+                    )}
                   >
                     {zSelected}/{zTotal}
                   </span>
@@ -129,14 +354,26 @@ export function PatientAssignmentsDialog({ patient, zones, exercises, onClose, o
               );
             })}
           </div>
-        </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">
-              5 niveles en esta zona
-            </p>
+          {/* Zero-scroll 6-column Level Matrix */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="grid w-full sm:w-auto grid-cols-6 gap-1 rounded-2xl bg-surface-alt p-1">
+              {[0, 1, 2, 3, 4, 5].map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLevelFilter(lvl)}
+                  className={cn(
+                    "rounded-xl px-2 py-1.5 font-accent text-xs font-bold cursor-pointer tabular-nums",
+                    levelFilter === lvl
+                      ? "bg-surface text-navy shadow-xs"
+                      : "text-muted hover:text-navy"
+                  )}
+                >
+                  {lvl === 0 ? "Todo" : `N${lvl}`}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => toggleGroup(zoneExercises)}
@@ -146,82 +383,154 @@ export function PatientAssignmentsDialog({ patient, zones, exercises, onClose, o
             </button>
           </div>
 
-          {[1, 2, 3, 4, 5].map((lvl) => {
-            const lvlItems = zoneExercises.filter((e) => e.level === lvl);
-            if (lvlItems.length === 0) {
+          {/* Exercises List by Level */}
+          <div className="space-y-4">
+            {visibleLevels.map((lvl) => {
+              const lvlItems = zoneExercises.filter((e) => e.level === lvl);
+              if (lvlItems.length === 0) {
+                return (
+                  <div
+                    key={lvl}
+                    className="rounded-2xl border border-dashed border-border-subtle px-4 py-3 text-xs text-muted"
+                  >
+                    Nivel {lvl}: sin ejercicios creados en esta zona.
+                  </div>
+                );
+              }
+              const lvlAllChecked = lvlItems.every((e) => selectedMap.has(e.id));
               return (
-                <div key={lvl} className="rounded-2xl border border-dashed border-border-subtle px-4 py-3 text-xs text-muted">
-                  Nivel {lvl}: sin ejercicios creados en esta zona.
+                <div
+                  key={lvl}
+                  className="rounded-2xl border border-border-subtle bg-canvas/70 p-3.5 sm:p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex rounded-full bg-navy px-3 py-1 text-xs font-bold text-surface tabular-nums">
+                      Nivel {lvl}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(lvlItems)}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
+                    >
+                      {lvlAllChecked ? (
+                        <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {lvlAllChecked ? "Quitar nivel" : "Marcar nivel"}
+                    </button>
+                  </div>
+
+                  {lvlItems.map((ex) => {
+                    const draft = selectedMap.get(ex.id);
+                    const checked = Boolean(draft);
+                    return (
+                      <div
+                        key={ex.id}
+                        className={cn(
+                          "rounded-2xl border p-3.5 space-y-3 transition-colors",
+                          checked
+                            ? "border-brand/50 bg-surface shadow-xs"
+                            : "border-border-subtle bg-surface/70"
+                        )}
+                      >
+                        <label className="flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleExercise(ex)}
+                            className="mt-0.5 h-5 w-5 accent-brand shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-navy">{ex.title_es}</p>
+                            <p className="text-xs text-muted">{ex.dosage || ex.summary_es}</p>
+                          </div>
+                        </label>
+
+                        {checked && draft && (
+                          <div className="grid gap-2.5 sm:grid-cols-[80px_1fr_80px] pl-0 sm:pl-8">
+                            <div className="space-y-1">
+                              <Label className="text-[11px] text-muted">Series</Label>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={20}
+                                value={draft.sets}
+                                onChange={(e) =>
+                                  updateDraft(ex.id, { sets: Number(e.target.value) || 1 })
+                                }
+                                className="h-9 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[11px] text-muted">Reps / Tiempo</Label>
+                              <Input
+                                type="text"
+                                value={draft.reps}
+                                onChange={(e) => updateDraft(ex.id, { reps: e.target.value })}
+                                placeholder="Ej. 10 reps · 5 s"
+                                className="h-9 text-xs"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[11px] text-muted">Min.</Label>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={60}
+                                value={draft.minutes}
+                                onChange={(e) =>
+                                  updateDraft(ex.id, { minutes: Number(e.target.value) || 1 })
+                                }
+                                className="h-9 text-xs tabular-nums"
+                              />
+                            </div>
+                            <div className="sm:col-span-3 space-y-1">
+                              <Label className="text-[11px] text-muted">Nota personal del fisio</Label>
+                              <Input
+                                type="text"
+                                value={draft.note}
+                                onChange={(e) => updateDraft(ex.id, { note: e.target.value })}
+                                placeholder="Indicación clínica personalizada para este paciente..."
+                                className="h-9 text-xs bg-terracotta-soft/45 border-terracotta/30"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               );
-            }
-            const lvlAllChecked = lvlItems.every((e) => selectedMap.has(e.id));
-            return (
-              <div key={lvl} className="rounded-2xl border border-border-subtle bg-canvas p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex rounded-full bg-navy px-3 py-1 text-xs font-bold text-white tabular-nums">
-                    Nivel {lvl}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(lvlItems)}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
-                  >
-                    {lvlAllChecked ? <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" /> : <Square className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {lvlAllChecked ? "Quitar nivel" : "Marcar nivel"}
-                  </button>
-                </div>
-
-                {lvlItems.map((ex) => {
-                  const checked = selectedMap.has(ex.id);
-                  return (
-                    <div key={ex.id} className="rounded-xl border border-border-subtle bg-surface p-3 space-y-2">
-                      <label className="flex items-start gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleExercise(ex.id)}
-                          className="mt-1 h-4 w-4 accent-brand"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-navy">{ex.title_es}</p>
-                          <p className="text-xs text-muted">{ex.dosage || ex.summary_es}</p>
-                        </div>
-                      </label>
-                      {checked && (
-                        <input
-                          type="text"
-                          value={selectedMap.get(ex.id) ?? ""}
-                          onChange={(e) => updateNote(ex.id, e.target.value)}
-                          placeholder="Nota personal para este paciente (opcional)..."
-                          className="cat-input py-1.5 text-xs bg-terracotta-soft/40 border-terracotta/30"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface px-6 py-4">
+        {/* Sticky Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface px-5 py-3.5 sm:px-6">
           {errorMsg ? (
             <p className="text-xs font-semibold text-alert">{errorMsg}</p>
           ) : (
-            <span className="text-xs text-muted">Los cambios se aplican al instante por seguridad RLS.</span>
+            <span className="text-xs text-muted">
+              Guardado inmediato y seguro por paciente (RLS).
+            </span>
           )}
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} className="cat-btn-tertiary text-sm">
+            <button type="button" onClick={onClose} className="cat-btn-tertiary text-sm py-2 px-4">
               Cancelar
             </button>
-            <button type="button" disabled={saving} onClick={handleSave} className="cat-btn-primary text-sm">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSave}
+              className="cat-btn-primary text-sm py-2 px-5"
+            >
               <Save className="h-4 w-4" aria-hidden="true" />
-              {saving ? "Guardando..." : "Guardar asignación"}
+              {saving ? "Guardando..." : "Guardar rutina"}
             </button>
           </div>
         </div>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

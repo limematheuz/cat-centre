@@ -9,12 +9,25 @@ const dict = getDictionary("ca");
 <BaseLayout
   dict={dict}
   locale="ca"
-  title="Àrea Privada de Pacients | CAT Centre"
-  description="Portal privat d'exercicis personalitzats amb vídeos i PDFs explicatius per a pacients i equip de CAT Centre."
+  title="Àrea Privada · CAT Centre"
+  description="App privada d'exercicis personalitzats, seguiment diari, calendari i gestió clínica de CAT Centre."
   homePrefix="/"
   noindex={true}
   hidePublicChrome={true}
   includeFaqSchema={false}
 >
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0d3b66" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CAT Centre" />
   <PatientPortalApp client:load />
+  <script is:inline>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      });
+    }
+  </script>
 </BaseLayout>

@@ -19,13 +19,14 @@ const getEnv = (key) => process.env[key] ?? envFromFile[key] ?? "";
 
 const url = getEnv("PUBLIC_SUPABASE_URL");
 const anonKey = getEnv("PUBLIC_SUPABASE_ANON_KEY");
-const adminEmail = getEnv("DEMO_ADMIN_EMAIL") || "cat.centre.cat@gmail.com";
+const adminEmail = getEnv("DEMO_ADMIN_EMAIL") || "elena@gmail.com";
 const adminPass = getEnv("DEMO_ADMIN_PASSWORD");
+const workerEmail = getEnv("DEMO_WORKER_EMAIL") || "trab@gmail.com";
 const workerPass = getEnv("DEMO_WORKER_PASSWORD");
+const activePatEmail = getEnv("DEMO_PATIENT_ACTIVE_EMAIL") || "pac1@gmail.com";
 const activePatPass = getEnv("DEMO_PATIENT_ACTIVE_PASSWORD");
-const expiredPatPass = getEnv("DEMO_PATIENT_EXPIRED_PASSWORD");
 
-if (!url || !anonKey || !adminPass || !workerPass || !activePatPass || !expiredPatPass) {
+if (!url || !anonKey || !adminPass || !workerPass || !activePatPass) {
   console.error("Missing required env vars in .env (PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, DEMO_*_PASSWORD).");
   process.exit(1);
 }
@@ -99,7 +100,7 @@ async function run() {
 
   const pat = makeClient();
   const { data: patAuth, error: patErr } = await pat.auth.signInWithPassword({
-    email: "pacient-demo@pacients.catcentre.local",
+    email: activePatEmail,
     password: activePatPass,
   });
   assert(!patErr && patAuth.session, "Active patient signs in");
@@ -125,22 +126,38 @@ async function run() {
   });
   assert(Boolean(patFnErr), "Active patient BLOCKED (403) from admin-manage-users");
 
-  const exp = makeClient();
-  const { data: expAuth, error: expErr } = await exp.auth.signInWithPassword({
-    email: "pacient-caducat@pacients.catcentre.local",
-    password: expiredPatPass,
-  });
-  assert(!expErr && expAuth.session, "Expired patient signs in to see expiration screen");
+  // Dynamically verify expired-patient RLS using pac3@gmail.com (restore afterwards)
+  const expTargetProfile = admProfiles.find((p) => p.login_code === "pac3@gmail.com");
+  if (expTargetProfile) {
+    const futureIso = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
+    const pastIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await admin.functions.invoke("admin-manage-users", {
+      body: { action: "update_user", userId: expTargetProfile.id, expiresAt: pastIso },
+      headers: { Authorization: `Bearer ${admAuth.session.access_token}` },
+    });
 
-  const { data: expExercises } = await exp.from("exercises").select("id");
-  assert((expExercises?.length ?? 0) === 0, `Expired patient sees 0 exercises (RLS blocked, got ${expExercises?.length})`);
+    const exp = makeClient();
+    const { data: expAuth, error: expErr } = await exp.auth.signInWithPassword({
+      email: "pac3@gmail.com",
+      password: activePatPass,
+    });
+    assert(!expErr && expAuth.session, "Expired patient signs in to see expiration screen");
 
-  const { data: expPdf } = await exp.storage.from("cat-exercise-pdfs").createSignedUrl("guides/guia-cervicals-nivell-1.pdf", 60);
-  assert(!expPdf?.signedUrl, "Expired patient BLOCKED from assigned PDF Signed URL");
+    const { data: expExercises } = await exp.from("exercises").select("id");
+    assert((expExercises?.length ?? 0) === 0, `Expired patient sees 0 exercises (RLS blocked, got ${expExercises?.length})`);
+
+    const { data: expPdf } = await exp.storage.from("cat-exercise-pdfs").createSignedUrl("guides/guia-cervicals-nivell-1.pdf", 60);
+    assert(!expPdf?.signedUrl, "Expired patient BLOCKED from assigned PDF Signed URL");
+
+    await admin.functions.invoke("admin-manage-users", {
+      body: { action: "update_user", userId: expTargetProfile.id, expiresAt: futureIso },
+      headers: { Authorization: `Bearer ${admAuth.session.access_token}` },
+    });
+  }
 
   const wrk = makeClient();
   const { data: wrkAuth, error: wrkErr } = await wrk.auth.signInWithPassword({
-    email: "fisio-cat@pacients.catcentre.local",
+    email: workerEmail,
     password: workerPass,
   });
   assert(!wrkErr && wrkAuth.session, "Worker signs in");
@@ -158,10 +175,102 @@ async function run() {
     body: { action: "ping" },
     headers: { Authorization: `Bearer ${wrkAuth.session.access_token}` },
   });
-  assert(Boolean(wrkFnErr), "Worker BLOCKED (403) from admin-manage-users");
+  assert(Boolean(wrkFnErr), "Worker BLOCKED (403) from admin-manage-users ping");
+
+  const { error: wrkCreateWrkErr } = await wrk.functions.invoke("admin-manage-users", {
+    body: { action: "create_user", role: "worker", fullName: "Hack", loginCode: "hack-w@gmail.com" },
+    headers: { Authorization: `Bearer ${wrkAuth.session.access_token}` },
+  });
+  assert(Boolean(wrkCreateWrkErr), "Worker BLOCKED (403) from creating worker accounts");
+
+  // Patient exercise logs & upcoming appointments RPC checks
+  const { data: patLogs, error: patLogsErr } = await pat.from("patient_exercise_logs").select("id, pain_score");
+  assert(!patLogsErr && Array.isArray(patLogs) && patLogs.length > 0, `Patient reads own seeded exercise logs (${patLogs?.length})`);
+
+  const { data: wrkLogs, error: wrkLogsErr } = await wrk.from("patient_exercise_logs").select("id");
+  assert(!wrkLogsErr && Array.isArray(wrkLogs) && wrkLogs.length > 0, `Worker reads patient exercise logs for monitoring (${wrkLogs?.length})`);
+
+  const { data: patAppts, error: patApptsErr } = await pat.rpc("get_my_upcoming_appointments");
+  assert(!patApptsErr && Array.isArray(patAppts), "Patient calls get_my_upcoming_appointments RPC");
+
+  // Worker CAN list patient roster for routines (non-billing) and manage assignments
+  const { data: wrkRoster, error: wrkRosterErr } = await wrk.rpc("staff_list_patients_for_routines");
+  assert(!wrkRosterErr && Array.isArray(wrkRoster) && wrkRoster.length >= 2, `Worker lists patient routine roster (${wrkRoster?.length})`);
+
+  const activePatientId = patAuth.user.id;
+  const { data: beforeAssigns } = await wrk
+    .from("patient_exercise_assignments")
+    .select("id, exercise_id, patient_note")
+    .eq("patient_id", activePatientId);
+  assert(Array.isArray(beforeAssigns) && beforeAssigns.length >= 1, `Worker reads patient assignments (${beforeAssigns?.length})`);
+
+  // Test worker update on a patient assignment note (restore afterwards)
+  if (beforeAssigns && beforeAssigns.length > 0) {
+    const sample = beforeAssigns[0];
+    const { error: updAssignErr } = await wrk
+      .from("patient_exercise_assignments")
+      .update({ patient_note: sample.patient_note ?? "" })
+      .eq("id", sample.id);
+    assert(!updAssignErr, "Worker can update patient assignment note");
+  }
+
+  // Test patient self-manage-profile: CAN update full_name, BLOCKED from password / authEmail
+  const { data: origPatProfile } = await pat.from("profiles").select("full_name").eq("id", patAuth.user.id).single();
+  const { data: patNameUpd, error: patNameErr } = await pat.functions.invoke("self-manage-profile", {
+    body: { action: "update_profile", fullName: "Marta Vila Test" },
+    headers: { Authorization: `Bearer ${patAuth.session.access_token}` },
+  });
+  assert(!patNameErr && patNameUpd?.ok === true, "Patient CAN update own full_name");
+
+  // Restore original name immediately
+  if (origPatProfile?.full_name) {
+    await pat.functions.invoke("self-manage-profile", {
+      body: { action: "update_profile", fullName: origPatProfile.full_name },
+      headers: { Authorization: `Bearer ${patAuth.session.access_token}` },
+    });
+  }
+
+  const { error: patEmailBlockErr } = await pat.functions.invoke("self-manage-profile", {
+    body: { action: "update_profile", fullName: "Marta", authEmail: "hack@example.com" },
+    headers: { Authorization: `Bearer ${patAuth.session.access_token}` },
+  });
+  assert(Boolean(patEmailBlockErr), "Patient BLOCKED (403) from changing authEmail");
+
+  const { error: patPwBlockErr } = await pat.functions.invoke("self-manage-profile", {
+    body: { action: "update_password", newPassword: "NewPassword123!" },
+    headers: { Authorization: `Bearer ${patAuth.session.access_token}` },
+  });
+  assert(Boolean(patPwBlockErr), "Patient BLOCKED (403) from changing password");
+
+  // Test calendar_events slot-locking sync with get_booked_slots
+  const testDate = "2027-01-12"; // Tuesday
+  const { data: evCreated, error: evErr } = await wrk
+    .from("calendar_events")
+    .insert({
+      title: "TEST_BLOCK_EVENT",
+      description: "Automated security check",
+      start_at: `${testDate}T09:00:00+01:00`,
+      end_at: `${testDate}T11:00:00+01:00`,
+      all_day: false,
+      color: "amber",
+      blocks_public_slots: true,
+      created_by: wrkAuth.user.id,
+    })
+    .select("id")
+    .single();
+  assert(!evErr && Boolean(evCreated?.id), "Worker created blocking calendar event");
+
+  const { data: booked } = await makeClient().rpc("get_booked_slots", { target_date: testDate });
+  const bookedTimes = (booked ?? []).map((r) => r.appointment_time);
+  assert(bookedTimes.includes("09:00") && bookedTimes.includes("10:00"), `get_booked_slots includes blocked event slots (${bookedTimes.join(",")})`);
+
+  if (evCreated?.id) {
+    const { error: evDelErr } = await wrk.from("calendar_events").delete().eq("id", evCreated.id);
+    assert(!evDelErr, "Worker cleaned up own calendar event");
+  }
 
   await admin.storage.from("cat-exercise-pdfs").remove(["guides/unassigned-secret.pdf"]);
-  console.log("\nALL RLS, STORAGE SIGNED URL, AND EDGE FUNCTION SECURITY CHECKS PASSED.");
+  console.log("\nALL RLS, STORAGE SIGNED URL, EDGE FUNCTION, RBAC, PROFILE, AND CALENDAR CHECKS PASSED.");
 }
 
 run().catch((err) => {

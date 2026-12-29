@@ -750,4 +750,371 @@ begin
 end;
 $$;
 
+revoke execute on function public.accept_portal_privacy(text) from PUBLIC, anon;
 grant execute on function public.accept_portal_privacy(text) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 20. Login Identifier Resolver RPC (supports changed auth_email via login_code)
+-- -----------------------------------------------------------------------------
+create or replace function public.resolve_login_email(p_identifier text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_clean text := lower(trim(coalesce(p_identifier, '')));
+  v_found text;
+  v_slug text;
+begin
+  if v_clean = '' then
+    return '';
+  end if;
+  if position('@' in v_clean) > 0 then
+    return v_clean;
+  end if;
+  select p.auth_email into v_found
+  from public.profiles p
+  where p.login_code = v_clean
+  limit 1;
+  if v_found is not null then
+    return v_found;
+  end if;
+  v_slug := regexp_replace(v_clean, '\s+', '-', 'g');
+  return v_slug || '@pacients.catcentre.local';
+end;
+$$;
+
+revoke execute on function public.resolve_login_email(text) from PUBLIC;
+grant execute on function public.resolve_login_email(text) to anon, authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 21. Safe Patient Roster RPC for Staff Routine Assignment (zero billing exposure)
+-- -----------------------------------------------------------------------------
+create or replace function public.staff_list_patients_for_routines()
+returns table (
+  id uuid,
+  full_name text,
+  login_code text,
+  is_active boolean,
+  first_enrolled_at timestamptz,
+  expires_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (select private.is_active_staff()) then
+    raise exception 'Permís denegat';
+  end if;
+  return query
+  select
+    p.id,
+    p.full_name,
+    p.login_code,
+    p.is_active,
+    p.first_enrolled_at,
+    p.expires_at
+  from public.profiles p
+  where p.role = 'patient'
+  order by p.full_name asc;
+end;
+$$;
+
+revoke execute on function public.staff_list_patients_for_routines() from PUBLIC, anon;
+grant execute on function public.staff_list_patients_for_routines() to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 22. Staff Routine Assignment RLS on patient_exercise_assignments
+-- -----------------------------------------------------------------------------
+drop policy if exists "Admin select assignments" on public.patient_exercise_assignments;
+drop policy if exists "Valid patients select own assignments" on public.patient_exercise_assignments;
+drop policy if exists "Read own or admin all assignments" on public.patient_exercise_assignments;
+drop policy if exists "Read own or staff all assignments" on public.patient_exercise_assignments;
+create policy "Read own or staff all assignments"
+  on public.patient_exercise_assignments for select to authenticated
+  using (
+    (select private.is_active_staff())
+    or (patient_id = (select auth.uid()) and (select private.is_active_valid_patient()))
+  );
+
+drop policy if exists "Admin insert assignments" on public.patient_exercise_assignments;
+drop policy if exists "Staff insert assignments" on public.patient_exercise_assignments;
+create policy "Staff insert assignments"
+  on public.patient_exercise_assignments
+  for insert
+  to authenticated
+  with check (
+    (select private.is_active_staff())
+    and exists (
+      select 1
+      from public.profiles p
+      where p.id = patient_id
+        and p.role = 'patient'
+    )
+  );
+
+drop policy if exists "Admin update assignments" on public.patient_exercise_assignments;
+drop policy if exists "Staff update assignments" on public.patient_exercise_assignments;
+create policy "Staff update assignments"
+  on public.patient_exercise_assignments
+  for update
+  to authenticated
+  using ((select private.is_active_staff()))
+  with check ((select private.is_active_staff()));
+
+drop policy if exists "Admin delete assignments" on public.patient_exercise_assignments;
+drop policy if exists "Staff delete assignments" on public.patient_exercise_assignments;
+create policy "Staff delete assignments"
+  on public.patient_exercise_assignments
+  for delete
+  to authenticated
+  using ((select private.is_active_staff()));
+
+-- -----------------------------------------------------------------------------
+-- 23. Calendar Events Table + RLS + Updated get_booked_slots
+-- -----------------------------------------------------------------------------
+create table if not exists public.calendar_events (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 160),
+  description text not null default '',
+  start_at timestamptz not null,
+  end_at timestamptz not null,
+  all_day boolean not null default false,
+  location text not null default '',
+  color text not null default 'sky' check (color in ('sky', 'amber', 'violet', 'rose', 'emerald', 'orange')),
+  blocks_public_slots boolean not null default true,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (end_at >= start_at)
+);
+
+create index if not exists calendar_events_range_idx
+  on public.calendar_events (start_at, end_at);
+
+create index if not exists calendar_events_created_by_idx
+  on public.calendar_events (created_by);
+
+drop trigger if exists trg_calendar_events_updated_at on public.calendar_events;
+create trigger trg_calendar_events_updated_at
+  before update on public.calendar_events
+  for each row execute function private.set_updated_at();
+
+alter table public.calendar_events enable row level security;
+revoke all on table public.calendar_events from anon, authenticated;
+grant select, insert, update, delete on table public.calendar_events to authenticated;
+
+drop policy if exists "Staff select calendar events" on public.calendar_events;
+create policy "Staff select calendar events"
+  on public.calendar_events for select to authenticated
+  using ((select private.is_active_staff()));
+
+drop policy if exists "Staff insert calendar events" on public.calendar_events;
+create policy "Staff insert calendar events"
+  on public.calendar_events for insert to authenticated
+  with check ((select private.is_active_staff()));
+
+drop policy if exists "Staff update calendar events" on public.calendar_events;
+create policy "Staff update calendar events"
+  on public.calendar_events for update to authenticated
+  using ((select private.is_active_staff()))
+  with check ((select private.is_active_staff()));
+
+drop policy if exists "Admin or owner delete calendar events" on public.calendar_events;
+create policy "Admin or owner delete calendar events"
+  on public.calendar_events for delete to authenticated
+  using (
+    (select private.is_admin())
+    or ((select private.is_active_staff()) and created_by = (select auth.uid()))
+  );
+
+create or replace function public.get_booked_slots(target_date date)
+returns table (appointment_time text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with clinic_slots as (
+    select s.slot_time
+    from (
+      values
+        ('09:00'), ('10:00'), ('11:00'), ('12:00'), ('13:00'),
+        ('14:00'), ('15:00'), ('16:00'), ('17:00'), ('18:00')
+    ) as s(slot_time)
+    where (
+      (extract(dow from target_date) between 1 and 5)
+      or (extract(dow from target_date) = 6 and s.slot_time in ('10:00', '11:00', '12:00', '13:00'))
+    )
+  ),
+  appt_slots as (
+    select a.appointment_time
+    from public.appointments a
+    where a.appointment_date = target_date
+      and a.status in ('pending', 'confirmed')
+  ),
+  event_slots as (
+    select cs.slot_time as appointment_time
+    from clinic_slots cs
+    where exists (
+      select 1
+      from public.calendar_events ce
+      where ce.blocks_public_slots = true
+        and (
+          (
+            ce.all_day = true
+            and target_date between (ce.start_at at time zone 'Europe/Madrid')::date
+                                and (ce.end_at at time zone 'Europe/Madrid')::date
+          )
+          or (
+            ce.all_day = false
+            and ((target_date::text || ' ' || cs.slot_time || ':00')::timestamp at time zone 'Europe/Madrid') < ce.end_at
+            and (((target_date::text || ' ' || cs.slot_time || ':00')::timestamp + interval '60 minutes') at time zone 'Europe/Madrid') > ce.start_at
+          )
+        )
+    )
+  )
+  select appointment_time from appt_slots
+  union
+  select appointment_time from event_slots
+  order by appointment_time asc;
+$$;
+
+grant execute on function public.get_booked_slots(date) to anon, authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 24. Personalized Routine Columns on patient_exercise_assignments
+-- -----------------------------------------------------------------------------
+alter table public.patient_exercise_assignments
+  add column if not exists custom_sets int not null default 3 check (custom_sets between 1 and 20),
+  add column if not exists custom_reps text not null default '10 reps',
+  add column if not exists estimated_minutes int not null default 4 check (estimated_minutes between 1 and 90),
+  add column if not exists scheduled_days int[] not null default array[1,2,3,4,5],
+  add column if not exists therapist_name text not null default 'Pere Pallejà',
+  add column if not exists program_title text not null default 'Plan de Recuperación Activa';
+
+-- -----------------------------------------------------------------------------
+-- 25. Daily Patient Exercise Completion & Pain Tracking Logs
+-- -----------------------------------------------------------------------------
+create table if not exists public.patient_exercise_logs (
+  id uuid primary key default gen_random_uuid(),
+  patient_id uuid not null references public.profiles(id) on delete cascade,
+  exercise_id uuid not null references public.exercises(id) on delete cascade,
+  completed_date date not null default current_date,
+  pain_score int check (pain_score between 0 and 10),
+  feedback_note text not null default '',
+  created_at timestamptz not null default now(),
+  unique (patient_id, exercise_id, completed_date)
+);
+
+create index if not exists pel_patient_date_idx
+  on public.patient_exercise_logs (patient_id, completed_date desc);
+
+create index if not exists pel_exercise_id_idx
+  on public.patient_exercise_logs (exercise_id);
+
+alter table public.patient_exercise_logs enable row level security;
+revoke all on table public.patient_exercise_logs from anon, authenticated;
+grant select, insert, update, delete on table public.patient_exercise_logs to authenticated;
+
+drop policy if exists "Patient or staff read exercise logs" on public.patient_exercise_logs;
+create policy "Patient or staff read exercise logs"
+  on public.patient_exercise_logs for select to authenticated
+  using (
+    (select private.is_active_staff())
+    or (patient_id = (select auth.uid()) and (select private.is_active_valid_patient()))
+  );
+
+drop policy if exists "Valid patient insert own exercise logs" on public.patient_exercise_logs;
+create policy "Valid patient insert own exercise logs"
+  on public.patient_exercise_logs for insert to authenticated
+  with check (
+    patient_id = (select auth.uid())
+    and (select private.is_active_valid_patient())
+  );
+
+drop policy if exists "Valid patient update own exercise logs" on public.patient_exercise_logs;
+create policy "Valid patient update own exercise logs"
+  on public.patient_exercise_logs for update to authenticated
+  using (
+    patient_id = (select auth.uid())
+    and (select private.is_active_valid_patient())
+  )
+  with check (
+    patient_id = (select auth.uid())
+    and (select private.is_active_valid_patient())
+  );
+
+drop policy if exists "Valid patient delete own exercise logs" on public.patient_exercise_logs;
+create policy "Valid patient delete own exercise logs"
+  on public.patient_exercise_logs for delete to authenticated
+  using (
+    patient_id = (select auth.uid())
+    and (select private.is_active_valid_patient())
+  );
+
+-- -----------------------------------------------------------------------------
+-- 26. Safe Patient Upcoming Appointments RPC (own email/phone only)
+-- -----------------------------------------------------------------------------
+create or replace function public.get_my_upcoming_appointments()
+returns table (
+  id uuid,
+  appointment_date date,
+  appointment_time text,
+  therapy_slug text,
+  therapy_title text,
+  status text,
+  notes text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_auth_email text;
+  v_contact_email text;
+  v_phone_digits text;
+begin
+  if v_uid is null then
+    return;
+  end if;
+
+  select
+    lower(coalesce(p.auth_email, '')),
+    lower(coalesce(p.contact_email, '')),
+    regexp_replace(coalesce(p.phone, ''), '\D', '', 'g')
+  into v_auth_email, v_contact_email, v_phone_digits
+  from public.profiles p
+  where p.id = v_uid
+    and p.is_active = true;
+
+  return query
+  select
+    a.id,
+    a.appointment_date,
+    a.appointment_time,
+    a.therapy_slug,
+    a.therapy_title,
+    a.status,
+    a.notes
+  from public.appointments a
+  where a.appointment_date >= current_date
+    and a.status in ('pending', 'confirmed')
+    and (
+      (v_auth_email <> '' and lower(coalesce(a.patient_email, '')) = v_auth_email)
+      or (v_contact_email <> '' and lower(coalesce(a.patient_email, '')) = v_contact_email)
+      or (length(v_phone_digits) >= 7 and right(regexp_replace(coalesce(a.patient_phone, ''), '\D', '', 'g'), 9) = right(v_phone_digits, 9))
+    )
+  order by a.appointment_date asc, a.appointment_time asc
+  limit 10;
+end;
+$$;
+
+revoke execute on function public.get_my_upcoming_appointments() from PUBLIC, anon;
+grant execute on function public.get_my_upcoming_appointments() to authenticated;

@@ -1,17 +1,25 @@
-import { useRef, useState } from "react";
-import { Plus, Video, FileText, Trash2, Pencil, Upload, X } from "lucide-react";
+import { useState } from "react";
+import { Plus, Video, FileText, Trash2, Pencil, Upload } from "lucide-react";
 import { adminExercisesRepository } from "@/repositories/admin-exercises.repository";
 import { portalRepository } from "@/repositories/portal.repository";
 import { parseVideoEmbedUrl } from "@/lib/video-embed";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { BodyZone, ExerciseItem } from "@/lib/types";
 
 interface Props {
   zones: BodyZone[];
   exercises: ExerciseItem[];
+  readOnly?: boolean;
   onRefresh: () => void;
 }
 
-export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
+export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }: Props) {
   const [zoneId, setZoneId] = useState<string>(zones[0]?.id ?? "cervicals");
   const [level, setLevel] = useState<number>(1);
   const [saving, setSaving] = useState(false);
@@ -19,7 +27,7 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Exercise modal
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [exDialogOpen, setExDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formZone, setFormZone] = useState(zoneId);
   const [formLevel, setFormLevel] = useState(1);
@@ -34,7 +42,7 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
   const [pdfFilename, setPdfFilename] = useState<string | null>(null);
 
   // New zone modal
-  const zoneDialogRef = useRef<HTMLDialogElement>(null);
+  const [zoneDialogOpen, setZoneDialogOpen] = useState(false);
   const [newZoneCa, setNewZoneCa] = useState("");
   const [newZoneEs, setNewZoneEs] = useState("");
 
@@ -57,7 +65,7 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
     setPdfPath(null);
     setPdfFilename(null);
     setErrorMsg(null);
-    dialogRef.current?.showModal();
+    setExDialogOpen(true);
   }
 
   function openEditExercise(ex: ExerciseItem) {
@@ -74,7 +82,7 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
     setPdfPath(ex.pdf_storage_path);
     setPdfFilename(ex.pdf_filename);
     setErrorMsg(null);
-    dialogRef.current?.showModal();
+    setExDialogOpen(true);
   }
 
   async function handlePdfUpload(file: File | undefined) {
@@ -113,7 +121,7 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
         pdf_filename: pdfFilename,
         is_published: true,
       });
-      dialogRef.current?.close();
+      setExDialogOpen(false);
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error guardando ejercicio.");
@@ -141,7 +149,7 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
       title_es: newZoneEs || newZoneCa,
       sort_order: zones.length + 1,
     });
-    zoneDialogRef.current?.close();
+    setZoneDialogOpen(false);
     setNewZoneCa("");
     setNewZoneEs("");
     setZoneId(z.id);
@@ -156,19 +164,23 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
             Biblioteca de ejercicios (7 zonas × 5 niveles)
           </h2>
           <p className="text-sm text-muted">
-            Incrusta vídeos de YouTube Oculto / Vimeo y sube guías PDF privadas protegidas por Supabase Storage.
+            {readOnly
+              ? "Vista de consulta para el equipo clínico. Vídeos y guías PDF privadas protegidas por Supabase Storage."
+              : "Incrusta vídeos de YouTube Oculto / Vimeo y sube guías PDF privadas protegidas por Supabase Storage."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => zoneDialogRef.current?.showModal()} className="cat-btn-tertiary text-sm">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Nueva zona
-          </button>
-          <button type="button" onClick={openNewExercise} className="cat-btn-primary text-sm">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Nuevo ejercicio
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setZoneDialogOpen(true)} className="cat-btn-tertiary text-sm">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nueva zona
+            </button>
+            <button type="button" onClick={openNewExercise} className="cat-btn-primary text-sm">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nuevo ejercicio
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Zones selector */}
@@ -192,21 +204,27 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
         })}
       </div>
 
-      {/* 5 Level Tabs */}
-      <div className="cat-tablist" role="tablist" aria-label="Niveles">
+      {/* Zero-scroll 5-Level Segmented Matrix */}
+      <div className="grid grid-cols-5 gap-1.5 rounded-2xl bg-surface-alt p-1.5" role="tablist" aria-label="Niveles">
         {[1, 2, 3, 4, 5].map((lvl) => {
           const cnt = zoneExercises.filter((e) => e.level === lvl).length;
+          const active = level === lvl;
           return (
             <button
               key={lvl}
               type="button"
               role="tab"
-              aria-selected={level === lvl}
+              aria-selected={active}
               onClick={() => setLevel(lvl)}
-              className="cat-tab-btn"
+              className={`flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl py-2 px-1 text-xs sm:text-sm font-bold transition-all cursor-pointer tabular-nums ${
+                active ? "bg-surface text-navy shadow-xs ring-1 ring-brand/30" : "text-muted hover:text-navy"
+              }`}
             >
-              Nivel {lvl}
-              <span className="rounded-full bg-stone px-2 py-0.5 text-[11px] font-bold text-navy tabular-nums">
+              <span>
+                <span className="sm:hidden">N{lvl}</span>
+                <span className="hidden sm:inline">Nivel {lvl}</span>
+              </span>
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-brand text-surface" : "bg-canvas text-muted"}`}>
                 {cnt}
               </span>
             </button>
@@ -219,10 +237,12 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
           <p className="text-sm text-muted">
             Sin ejercicios en <strong>{activeZone?.title_es} · Nivel {level}</strong>.
           </p>
-          <button type="button" onClick={openNewExercise} className="cat-btn-primary text-xs">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Crear primer ejercicio aquí
-          </button>
+          {!readOnly && (
+            <button type="button" onClick={openNewExercise} className="cat-btn-primary text-xs">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Crear primer ejercicio aquí
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -236,24 +256,26 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
                   <h3 className="mt-1.5 font-display text-lg font-bold text-navy">{ex.title_es}</h3>
                   <p className="text-xs text-muted">{ex.title_ca}</p>
                 </div>
-                <div className="flex gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEditExercise(ex)}
-                    className="rounded-full p-2 text-navy hover:bg-brand-sky cursor-pointer"
-                    aria-label="Editar"
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(ex)}
-                    className="rounded-full p-2 text-muted hover:bg-alert-soft hover:text-alert cursor-pointer"
-                    aria-label="Eliminar"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+                {!readOnly && (
+                  <div className="flex gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditExercise(ex)}
+                      className="rounded-full p-2 text-navy hover:bg-brand-sky cursor-pointer"
+                      aria-label="Editar"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(ex)}
+                      className="rounded-full p-2 text-muted hover:bg-alert-soft hover:text-alert cursor-pointer"
+                      aria-label="Eliminar"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
               </div>
               <p className="text-sm text-ink line-clamp-2">{ex.summary_es || ex.instructions_es}</p>
               <div className="flex flex-wrap gap-2 pt-2 border-t border-stone">
@@ -279,18 +301,14 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
         </div>
       )}
 
-      {/* Exercise Form Dialog */}
-      <dialog ref={dialogRef} aria-labelledby="ex-modal-title">
-        <div className="max-h-[90dvh] w-[min(95vw,660px)] overflow-y-auto rounded-3xl border border-border-subtle bg-surface p-6 sm:p-7 shadow-2xl">
-          <div className="flex items-start justify-between gap-4">
-            <h1 id="ex-modal-title" className="font-display text-xl font-bold text-navy">
-              {editingId ? "Editar ejercicio" : "Nuevo ejercicio"}
-            </h1>
-            <button type="button" onClick={() => dialogRef.current?.close()} className="rounded-full p-1.5 text-muted hover:bg-stone cursor-pointer" aria-label="Cerrar">
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-          <form onSubmit={handleSaveExercise} className="mt-5 space-y-4">
+      {/* Exercise Form Shadcn Dialog */}
+      <Dialog open={exDialogOpen} onOpenChange={setExDialogOpen}>
+        <DialogContent className="flex max-h-[92dvh] w-[min(95vw,680px)] max-w-none flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b border-border-subtle px-6 py-4">
+            <DialogTitle>{editingId ? "Editar ejercicio" : "Nuevo ejercicio"}</DialogTitle>
+            <DialogDescription>Zona, nivel (1–5), instrucciones, vídeo y guía PDF.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveExercise} className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="ex-zone" className="cat-label">Zona corporal</label>
@@ -399,20 +417,23 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
             )}
 
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => dialogRef.current?.close()} className="cat-btn-tertiary text-sm">Cancelar</button>
+              <button type="button" onClick={() => setExDialogOpen(false)} className="cat-btn-tertiary text-sm">Cancelar</button>
               <button type="submit" disabled={saving || uploadingPdf} className="cat-btn-primary text-sm">
                 {saving ? "Guardando..." : "Guardar ejercicio"}
               </button>
             </div>
           </form>
-        </div>
-      </dialog>
+        </DialogContent>
+      </Dialog>
 
-      {/* New Zone Dialog */}
-      <dialog ref={zoneDialogRef} aria-labelledby="new-zone-title">
-        <div className="w-[min(92vw,420px)] rounded-3xl border border-border-subtle bg-surface p-6 shadow-2xl">
-          <h1 id="new-zone-title" className="font-display text-lg font-bold text-navy">Añadir nueva zona corporal</h1>
-          <form onSubmit={handleCreateZone} className="mt-4 space-y-4">
+      {/* New Zone Shadcn Dialog */}
+      <Dialog open={zoneDialogOpen} onOpenChange={setZoneDialogOpen}>
+        <DialogContent className="w-[min(92vw,420px)]">
+          <DialogHeader>
+            <DialogTitle>Añadir nueva zona corporal</DialogTitle>
+            <DialogDescription>Se añadirá al catálogo de ejercicios (niveles 1–5).</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateZone} className="space-y-4">
             <div>
               <label htmlFor="nz-ca" className="cat-label">Nom en Català *</label>
               <input id="nz-ca" required placeholder="ex. Espatlla" value={newZoneCa} onChange={(e) => setNewZoneCa(e.target.value)} className="cat-input" />
@@ -422,12 +443,12 @@ export function ExercisesPanel({ zones, exercises, onRefresh }: Props) {
               <input id="nz-es" required placeholder="ej. Hombro" value={newZoneEs} onChange={(e) => setNewZoneEs(e.target.value)} className="cat-input" />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => zoneDialogRef.current?.close()} className="cat-btn-tertiary text-sm">Cancelar</button>
+              <button type="button" onClick={() => setZoneDialogOpen(false)} className="cat-btn-tertiary text-sm">Cancelar</button>
               <button type="submit" className="cat-btn-primary text-sm">Crear zona</button>
             </div>
           </form>
-        </div>
-      </dialog>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

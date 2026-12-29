@@ -92,6 +92,21 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    // Respect both active appointments AND blocking calendar events
+    const { data: bookedSlots } = await supabase.rpc("get_booked_slots", {
+      target_date: appointmentDate,
+    });
+    if (
+      Array.isArray(bookedSlots) &&
+      bookedSlots.some((row: { appointment_time?: string }) => row.appointment_time === appointmentTime)
+    ) {
+      return jsonResponse({
+        ok: false,
+        code: "SLOT_TAKEN",
+        error: "Aquesta hora no està disponible. Si us plau, tria una altra hora.",
+      });
+    }
+
     // Atomic insert — unique partial index enforces single active booking per date + time!
     const { data: inserted, error: insertError } = await supabase
       .from("appointments")

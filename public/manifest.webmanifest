@@ -1,0 +1,26 @@
+{
+  "name": "CAT Centre · Mi Rehabilitación",
+  "short_name": "CAT Centre",
+  "description": "App privada de ejercicios personalizados, seguimiento diario y citas en CAT Centre (Torroella de Montgrí).",
+  "start_url": "/portal/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d3b66",
+  "theme_color": "#0d3b66",
+  "lang": "ca",
+  "icons": [
+    {
+      "src": "/icons/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

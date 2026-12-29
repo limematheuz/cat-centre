@@ -188,6 +188,40 @@ export const appointmentRepository = {
     return { ok: true };
   },
 
+  async updateStaffAppointment(
+    id: string,
+    patch: Partial<{
+      appointment_date: string;
+      appointment_time: string;
+      therapy_slug: string;
+      therapy_title: string;
+      patient_name: string;
+      patient_phone: string;
+      patient_email: string | null;
+      notes: string;
+      staff_notes: string;
+      status: AppointmentStatus;
+      handled_by: string | null;
+    }>
+  ): Promise<{ ok: boolean; code?: string; error?: string }> {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from("appointments")
+      .update(patch)
+      .eq("id", id);
+    if (error) {
+      if (error.code === "23505") {
+        return {
+          ok: false,
+          code: "SLOT_TAKEN",
+          error: "Esa hora ya está ocupada o bloqueada ese día.",
+        };
+      }
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  },
+
   async deleteAppointment(id: string): Promise<void> {
     const supabase = getSupabaseClient();
     const { error } = await supabase.from("appointments").delete().eq("id", id);
