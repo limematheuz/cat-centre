@@ -9,6 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast";
 import type { PatientOverviewRow } from "@/lib/types";
 import type { IssuedCredentials } from "./CredentialsDialog";
 
@@ -19,6 +22,7 @@ interface Props {
 }
 
 export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
+  const { notify } = useToast();
   const [createOpen, setCreateOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [loginCode, setLoginCode] = useState("");
@@ -67,6 +71,11 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
         phone,
       });
       setCreateOpen(false);
+      notify({
+        title: "Trabajador dado de alta",
+        description: res.profile.full_name,
+        tone: "success",
+      });
       onShowCredentials({
         fullName: res.profile.full_name,
         loginCode: res.profile.login_code,
@@ -96,6 +105,11 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
         authEmail: editEmail.trim() || undefined,
       });
       setEditing(null);
+      notify({
+        title: "Trabajador actualizado",
+        description: editName.trim(),
+        tone: "success",
+      });
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error guardando cambios.");
@@ -126,6 +140,11 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
     setBusyId(w.id);
     try {
       await adminUsersRepository.updateUser({ userId: w.id, isActive: !w.is_active });
+      notify({
+        title: w.is_active ? "Acceso revocado" : "Acceso activado",
+        description: w.full_name,
+        tone: w.is_active ? "warning" : "success",
+      });
       onRefresh();
     } finally {
       setBusyId(null);
@@ -136,6 +155,11 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
     setBusyId(w.id);
     try {
       await adminUsersRepository.deleteUser(w.id);
+      notify({
+        title: "Trabajador eliminado",
+        description: w.full_name,
+        tone: "info",
+      });
       onRefresh();
     } finally {
       setBusyId(null);
@@ -233,23 +257,23 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
             <DialogDescription>Cuenta de equipo clínico sin caducidad.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
-            <div>
-              <label htmlFor="nw-name" className="cat-label">Nombre completo *</label>
-              <input id="nw-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="nw-name">Nombre completo *</Label>
+              <Input id="nw-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="nw-code" className="cat-label">Correo o usuario *</label>
-              <input id="nw-code" required placeholder="ej. fisio@gmail.com" value={loginCode} onChange={(e) => setLoginCode(e.target.value)} className="cat-input font-mono text-sm" />
+            <div className="space-y-1.5">
+              <Label htmlFor="nw-code">Correo o usuario *</Label>
+              <Input id="nw-code" required placeholder="ej. fisio@gmail.com" value={loginCode} onChange={(e) => setLoginCode(e.target.value)} className="font-mono text-sm" />
             </div>
-            <div>
-              <label htmlFor="nw-phone" className="cat-label">Teléfono</label>
-              <input id="nw-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="nw-phone">Teléfono</Label>
+              <Input id="nw-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="nw-pw" className="cat-label">Contraseña fija</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="nw-pw">Contraseña fija</Label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <input id="nw-pw" type={showPw ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} className="cat-input font-mono text-sm pr-10" />
+                  <Input id="nw-pw" type={showPw ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} className="font-mono text-sm pr-10" />
                   <button
                     type="button"
                     translate="no"
@@ -285,17 +309,17 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
             <DialogDescription>{editing?.login_code}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4">
-            <div>
-              <label htmlFor="ew-name" className="cat-label">Nombre completo *</label>
-              <input id="ew-name" required value={editName} onChange={(e) => setEditName(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="ew-name">Nombre completo *</Label>
+              <Input id="ew-name" required value={editName} onChange={(e) => setEditName(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="ew-phone" className="cat-label">Teléfono</label>
-              <input id="ew-phone" type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="ew-phone">Teléfono</Label>
+              <Input id="ew-phone" type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="ew-email" className="cat-label">Correo de acceso (login)</label>
-              <input id="ew-email" type="email" required value={editEmail} onChange={(e) => setEditEmail(e.target.value)} className="cat-input font-mono text-sm" />
+            <div className="space-y-1.5">
+              <Label htmlFor="ew-email">Correo de acceso (login)</Label>
+              <Input id="ew-email" type="email" required value={editEmail} onChange={(e) => setEditEmail(e.target.value)} className="font-mono text-sm" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="cat-btn-tertiary text-sm">Cancelar</button>

@@ -121,14 +121,18 @@ export function usePwaInstall() {
 export function PwaInstallBanner({
   locale = "ca",
   compact = false,
+  menuItem = false,
+  onAfterTrigger,
 }: {
   locale?: Locale;
   compact?: boolean;
+  menuItem?: boolean;
+  onAfterTrigger?: () => void;
 }) {
   const c = COPY[locale] ?? COPY.ca;
   const { isInstalled, iosGuideOpen, setIosGuideOpen, triggerInstall } = usePwaInstall();
 
-  if (isInstalled && compact) {
+  if (isInstalled && compact && !menuItem) {
     return (
       <div className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1.5 text-xs font-bold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -139,7 +143,23 @@ export function PwaInstallBanner({
 
   return (
     <>
-      {compact ? (
+      {menuItem ? (
+        <button
+          type="button"
+          onClick={() => {
+            triggerInstall();
+            onAfterTrigger?.();
+          }}
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-white/90 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
+        >
+          {isInstalled ? (
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#B8EAE0]" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5 shrink-0 text-[#B8EAE0]" aria-hidden="true" />
+          )}
+          <span className="truncate">{isInstalled ? c.installed : c.installBtn}</span>
+        </button>
+      ) : compact ? (
         <Button
           type="button"
           variant="outline"

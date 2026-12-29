@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Download,
   FileText,
+  Lock,
   MessageCircle,
   Sparkles,
 } from "lucide-react";
@@ -19,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { ExerciseItem } from "@/lib/types";
 import type { Locale } from "@/data/therapies";
@@ -48,6 +51,9 @@ const LABELS: Record<
     alertPhysio: string;
     viewPdf: string;
     downloadPdf: string;
+    lockedNextWarning: string;
+    nextUnlockedToast: string;
+    allDoneToast: string;
   }
 > = {
   ca: {
@@ -63,6 +69,9 @@ const LABELS: Record<
     alertPhysio: "Em fa mal? Avisar al fisio",
     viewPdf: "Veure PDF explicatiu",
     downloadPdf: "Descarregar PDF",
+    lockedNextWarning: "Has de completar aquest entrenament abans de passar al següent.",
+    nextUnlockedToast: "Exercici completat! Següent desbloquejat.",
+    allDoneToast: "Rutina completada avui! Excel·lent feina.",
   },
   es: {
     of: "de",
@@ -77,6 +86,9 @@ const LABELS: Record<
     alertPhysio: "¿Me duele? Avisar al fisio",
     viewPdf: "Ver PDF explicativo",
     downloadPdf: "Descargar PDF",
+    lockedNextWarning: "Debes completar este entrenamiento antes de pasar al siguiente.",
+    nextUnlockedToast: "¡Ejercicio completado! Siguiente desbloqueado.",
+    allDoneToast: "¡Rutina completada hoy! Excelente trabajo.",
   },
   en: {
     of: "of",
@@ -91,6 +103,9 @@ const LABELS: Record<
     alertPhysio: "Too painful? Message physio",
     viewPdf: "View PDF guide",
     downloadPdf: "Download PDF",
+    lockedNextWarning: "You must complete this exercise before moving to the next one.",
+    nextUnlockedToast: "Exercise completed! Next exercise unlocked.",
+    allDoneToast: "Routine completed today! Great work.",
   },
   fr: {
     of: "sur",
@@ -105,6 +120,9 @@ const LABELS: Record<
     alertPhysio: "Douleur ? Prévenir le kiné",
     viewPdf: "Voir le guide PDF",
     downloadPdf: "Télécharger PDF",
+    lockedNextWarning: "Vous devez terminer cet exercice avant de passer au suivant.",
+    nextUnlockedToast: "Exercice terminé ! Suivant débloqué.",
+    allDoneToast: "Routine terminée aujourd'hui ! Bravo.",
   },
 };
 
@@ -117,9 +135,11 @@ export function GuidedExercisePlayer({
   locale,
   onComplete,
 }: GuidedExercisePlayerProps) {
+  const { notify } = useToast();
   const [index, setIndex] = useState(startIndex);
   const [pain, setPain] = useState(2);
   const [saving, setSaving] = useState(false);
+  const [skipWarning, setSkipWarning] = useState<string | null>(null);
   const [pdfPreview, setPdfPreview] = useState<{ title: string; url: string } | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
 
@@ -127,6 +147,7 @@ export function GuidedExercisePlayer({
     if (open) {
       setIndex(Math.min(Math.max(0, startIndex), Math.max(0, exercises.length - 1)));
       setPain(2);
+      setSkipWarning(null);
     }
   }, [open, startIndex, exercises.length]);
 
@@ -161,16 +182,41 @@ export function GuidedExercisePlayer({
 
   async function handleFinish() {
     setSaving(true);
+    setSkipWarning(null);
     try {
       await onComplete(ex.id, pain);
       if (index < exercises.length - 1) {
+        notify({
+          title: l.nextUnlockedToast,
+          description: localizeField(exercises[index + 1], "title", locale),
+          tone: "success",
+        });
         setIndex((i) => i + 1);
       } else {
+        notify({
+          title: l.allDoneToast,
+          tone: "success",
+        });
         onOpenChange(false);
       }
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleNextClick() {
+    if (index >= exercises.length - 1) return;
+    if (!isDone) {
+      setSkipWarning(l.lockedNextWarning);
+      notify({
+        title: l.lockedNextWarning,
+        description: title,
+        tone: "warning",
+      });
+      return;
+    }
+    setSkipWarning(null);
+    setIndex((i) => Math.min(exercises.length - 1, i + 1));
   }
 
   return (
@@ -308,11 +354,24 @@ export function GuidedExercisePlayer({
 
           {/* Sticky Senior-Friendly Action Footer */}
           <div className="border-t border-border-subtle bg-surface px-4 py-3.5 sm:px-6 space-y-2.5">
+            {skipWarning && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-2xl border border-amber/40 bg-warn-soft px-3.5 py-2.5 text-xs font-bold text-warn"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{skipWarning}</span>
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={index === 0}
-                onClick={() => setIndex((i) => Math.max(0, i - 1))}
+                onClick={() => {
+                  setSkipWarning(null);
+                  setIndex((i) => Math.max(0, i - 1));
+                }}
                 aria-label="Anterior"
                 className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-border-subtle bg-canvas text-navy disabled:opacity-35 cursor-pointer"
               >
@@ -332,11 +391,20 @@ export function GuidedExercisePlayer({
               <button
                 type="button"
                 disabled={index === exercises.length - 1}
-                onClick={() => setIndex((i) => Math.min(exercises.length - 1, i + 1))}
+                onClick={handleNextClick}
                 aria-label="Siguiente"
-                className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-border-subtle bg-canvas text-navy disabled:opacity-35 cursor-pointer"
+                className={cn(
+                  "flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border disabled:opacity-35 cursor-pointer transition-colors",
+                  index < exercises.length - 1 && !isDone
+                    ? "border-amber/45 bg-warn-soft/70 text-warn"
+                    : "border-border-subtle bg-canvas text-navy"
+                )}
               >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                {index < exercises.length - 1 && !isDone ? (
+                  <Lock className="h-4.5 w-4.5" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                )}
               </button>
             </div>
 

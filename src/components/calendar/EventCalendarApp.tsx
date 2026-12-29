@@ -34,6 +34,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/components/ui/toast";
 import { CalendarDndContext } from "./CalendarDndContext";
 import { MonthView } from "./MonthView";
 import { WeekView } from "./WeekView";
@@ -68,6 +69,7 @@ export function EventCalendarApp({
   onPendingCountChange,
   onPatientConverted,
 }: EventCalendarAppProps) {
+  const { notify } = useToast();
   const [view, setView] = useState<CalendarView>("month");
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [sourceFilter, setSourceFilter] = useState<"all" | "appointments" | "events">("all");
@@ -211,6 +213,11 @@ export function EventCalendarApp({
         }
       }
       await loadAll();
+      notify({
+        title: item.source === "event" ? "Evento reprogramado" : "Cita reprogramada",
+        description: item.title,
+        tone: "success",
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al reprogramar.");
     }

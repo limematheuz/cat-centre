@@ -43,8 +43,14 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { LanguageMenu } from "@/components/ui/language-menu";
+import {
+  type BellEntry,
+  NotificationBellPopover,
+  ToastProvider,
+} from "@/components/ui/toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,6 +70,7 @@ import { CredentialsDialog, type IssuedCredentials } from "./CredentialsDialog";
 import { PatientAssignmentsDialog } from "./PatientAssignmentsDialog";
 import { EventCalendarApp } from "@/components/calendar/EventCalendarApp";
 import { MobileFloatingDock } from "@/components/portal/MobileFloatingDock";
+import type { Locale } from "@/data/therapies";
 
 type StaffTab =
   | "overview"
@@ -107,19 +114,187 @@ function getInitials(name: string): string {
     .join("");
 }
 
+const STAFF_COPY: Record<
+  Locale,
+  {
+    panelAdmin: string;
+    panelWorker: string;
+    roleAdmin: string;
+    roleWorker: string;
+    viewPublic: string;
+    notifications: string;
+    openCalendar: string;
+    pendingText: (n: number) => string;
+    allClearText: string;
+    myProfile: string;
+    logout: string;
+    groups: { Principal: string; Gestión: string };
+    nav: Record<string, string>;
+    dock: Record<string, string>;
+  }
+> = {
+  ca: {
+    panelAdmin: "Panell Direcció",
+    panelWorker: "Panell Fisioterapeuta",
+    roleAdmin: "Admin",
+    roleWorker: "Treballador",
+    viewPublic: "Veure web públic",
+    notifications: "Notificacions",
+    openCalendar: "Obrir calendari",
+    pendingText: (n) =>
+      n === 1
+        ? "Tens 1 cita pendent de confirmar al calendari."
+        : `Tens ${n} cites pendents de confirmar al calendari.`,
+    allClearText: "Tot al dia. No hi ha cites pendents de revisió.",
+    myProfile: "El meu perfil",
+    logout: "Tancar sessió",
+    groups: { Principal: "Principal", Gestión: "Gestió" },
+    nav: {
+      overview: "Resum",
+      calendar: "Calendari",
+      patients: "Pacients",
+      routines: "Rutines pacients",
+      workers: "Treballadors",
+      exercises: "Exercicis (7×5)",
+      exercisesWorker: "Biblioteca (7×5)",
+      reviews: "Ressenyes",
+    },
+    dock: {
+      overview: "Resum",
+      calendar: "Agenda",
+      patients: "Pacients",
+      routines: "Rutines",
+      exercises: "Exercicis",
+      exercisesWorker: "Biblioteca",
+    },
+  },
+  es: {
+    panelAdmin: "Panel Dirección",
+    panelWorker: "Panel Fisioterapeuta",
+    roleAdmin: "Admin",
+    roleWorker: "Trabajador",
+    viewPublic: "Ver web pública",
+    notifications: "Notificaciones",
+    openCalendar: "Abrir calendario",
+    pendingText: (n) =>
+      n === 1
+        ? "Tienes 1 cita pendiente de confirmar en el calendario."
+        : `Tienes ${n} citas pendientes de confirmar en el calendario.`,
+    allClearText: "Todo al día. No hay citas pendientes de revisión.",
+    myProfile: "Mi perfil",
+    logout: "Cerrar sesión",
+    groups: { Principal: "Principal", Gestión: "Gestión" },
+    nav: {
+      overview: "Resumen",
+      calendar: "Calendario",
+      patients: "Pacientes",
+      routines: "Rutinas pacientes",
+      workers: "Trabajadores",
+      exercises: "Ejercicios (7×5)",
+      exercisesWorker: "Biblioteca (7×5)",
+      reviews: "Reseñas",
+    },
+    dock: {
+      overview: "Resumen",
+      calendar: "Agenda",
+      patients: "Pacientes",
+      routines: "Rutinas",
+      exercises: "Ejercicios",
+      exercisesWorker: "Biblioteca",
+    },
+  },
+  en: {
+    panelAdmin: "Admin Panel",
+    panelWorker: "Physio Panel",
+    roleAdmin: "Admin",
+    roleWorker: "Staff",
+    viewPublic: "View public site",
+    notifications: "Notifications",
+    openCalendar: "Open calendar",
+    pendingText: (n) =>
+      n === 1
+        ? "You have 1 pending appointment awaiting confirmation."
+        : `You have ${n} pending appointments awaiting confirmation.`,
+    allClearText: "All caught up. No pending appointments to review.",
+    myProfile: "My profile",
+    logout: "Sign out",
+    groups: { Principal: "Main", Gestión: "Management" },
+    nav: {
+      overview: "Overview",
+      calendar: "Calendar",
+      patients: "Patients",
+      routines: "Patient routines",
+      workers: "Staff",
+      exercises: "Exercises (7×5)",
+      exercisesWorker: "Library (7×5)",
+      reviews: "Reviews",
+    },
+    dock: {
+      overview: "Overview",
+      calendar: "Agenda",
+      patients: "Patients",
+      routines: "Routines",
+      exercises: "Exercises",
+      exercisesWorker: "Library",
+    },
+  },
+  fr: {
+    panelAdmin: "Espace Direction",
+    panelWorker: "Espace Kiné",
+    roleAdmin: "Admin",
+    roleWorker: "Équipe",
+    viewPublic: "Voir le site public",
+    notifications: "Notifications",
+    openCalendar: "Ouvrir le calendrier",
+    pendingText: (n) =>
+      n === 1
+        ? "Vous avez 1 rendez-vous en attente de confirmation."
+        : `Vous avez ${n} rendez-vous en attente de confirmation.`,
+    allClearText: "Tout est à jour. Aucun rendez-vous en attente.",
+    myProfile: "Mon profil",
+    logout: "Déconnexion",
+    groups: { Principal: "Principal", Gestión: "Gestion" },
+    nav: {
+      overview: "Résumé",
+      calendar: "Calendrier",
+      patients: "Patients",
+      routines: "Routines patients",
+      workers: "Équipe",
+      exercises: "Exercices (7×5)",
+      exercisesWorker: "Bibliothèque (7×5)",
+      reviews: "Avis",
+    },
+    dock: {
+      overview: "Résumé",
+      calendar: "Agenda",
+      patients: "Patients",
+      routines: "Routines",
+      exercises: "Exercices",
+      exercisesWorker: "Bibliothèque",
+    },
+  },
+};
+
 function DashboardShell({
   profile,
+  locale,
+  onLocaleChange,
   onProfileChange,
   onLogout,
 }: {
   profile: UserProfile;
+  locale: Locale;
+  onLocaleChange: (loc: Locale) => void;
   onProfileChange: (p: UserProfile) => void;
   onLogout: () => void;
 }) {
   const { open, isMobile, setOpenMobile } = useSidebar();
   const collapsed = !open && !isMobile;
   const isAdmin = profile.role === "admin";
+  const sc = STAFF_COPY[locale] ?? STAFF_COPY.es;
   const navItems = isAdmin ? ADMIN_NAV : WORKER_NAV;
+  const getNavLabel = (id: StaffTab) =>
+    id === "exercises" && !isAdmin ? sc.nav.exercisesWorker : (sc.nav[id] ?? id);
 
   const [activeTab, setActiveTab] = useState<StaffTab>(isAdmin ? "overview" : "calendar");
   const [allUsers, setAllUsers] = useState<PatientOverviewRow[]>([]);
@@ -199,8 +374,32 @@ function DashboardShell({
   const workers = allUsers.filter((u) => u.role === "worker");
   const activeLabel =
     activeTab === "profile"
-      ? "Mi perfil"
-      : (navItems.find((n) => n.id === activeTab)?.label ?? "Dashboard");
+      ? sc.myProfile
+      : getNavLabel(activeTab);
+
+  const bellEntries = useMemo<BellEntry[]>(() => {
+    const out: BellEntry[] = [];
+    if (pendingAppointments > 0) {
+      out.push({
+        id: "pending-appts",
+        title: sc.pendingText(pendingAppointments),
+        tone: "warning",
+        actionLabel: sc.openCalendar,
+        onAction: () => changeTab("calendar"),
+      });
+    }
+    const unpaidCount = patients.filter((p) => p.subscription?.payment_status === "pending").length;
+    if (isAdmin && unpaidCount > 0) {
+      out.push({
+        id: "unpaid-patients",
+        title: `${unpaidCount} ${unpaidCount === 1 ? "pago pendiente" : "pagos pendientes"}`,
+        tone: "info",
+        actionLabel: sc.nav.patients,
+        onAction: () => changeTab("patients"),
+      });
+    }
+    return out;
+  }, [pendingAppointments, patients, isAdmin, sc]);
 
   return (
     <>
@@ -226,7 +425,7 @@ function DashboardShell({
                   CAT Centre
                 </p>
                 <p className="truncate text-[11px] font-semibold text-[#89d6f8]">
-                  {isAdmin ? "Panel Dirección" : "Panel Fisioterapeuta"}
+                  {isAdmin ? sc.panelAdmin : sc.panelWorker}
                 </p>
               </div>
             )}
@@ -236,20 +435,21 @@ function DashboardShell({
         <SidebarContent>
           {groupedNav.map((group) => (
             <SidebarGroup key={group.label}>
-              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroupLabel>{sc.groups[group.label as "Principal" | "Gestión"] ?? group.label}</SidebarGroupLabel>
               <SidebarMenu>
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
+                  const label = getNavLabel(item.id);
                   return (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         isActive={active}
-                        tooltip={item.label}
+                        tooltip={label}
                         onClick={() => changeTab(item.id)}
                       >
                         <Icon aria-hidden="true" />
-                        {!collapsed && <span className="flex-1 truncate text-left">{item.label}</span>}
+                        {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
                         {!collapsed && item.id === "calendar" && pendingAppointments > 0 && (
                           <span className="rounded-full bg-amber px-2 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
                             {pendingAppointments}
@@ -270,10 +470,10 @@ function DashboardShell({
             className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-white/75 hover:bg-white/10 hover:text-white ${
               collapsed ? "justify-center px-0" : ""
             }`}
-            title="Ver web pública"
+            title={sc.viewPublic}
           >
             <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!collapsed && <span>Ver web pública</span>}
+            {!collapsed && <span>{sc.viewPublic}</span>}
           </a>
         </SidebarFooter>
       </Sidebar>
@@ -288,37 +488,23 @@ function DashboardShell({
               {activeLabel}
             </h1>
             <Badge variant={isAdmin ? "navy" : "sky"} className="hidden sm:inline-flex">
-              {isAdmin ? "Admin" : "Trabajador"}
+              {isAdmin ? sc.roleAdmin : sc.roleWorker}
             </Badge>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Language Switcher Menu (Admin & Worker) */}
+            <LanguageMenu locale={locale} onLocaleChange={onLocaleChange} />
+
             {/* Notifications Bell Popover */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon-sm" className="relative rounded-lg" aria-label="Notificaciones">
-                  <Bell className="h-4 w-4" aria-hidden="true" />
-                  {pendingAppointments > 0 && (
-                    <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber ring-2 ring-surface" />
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 rounded-2xl p-4">
-                <p className="font-display text-sm font-extrabold text-navy">Notificaciones</p>
-                <p className="mt-1 text-xs text-muted">
-                  {pendingAppointments > 0
-                    ? `Tienes ${pendingAppointments} ${pendingAppointments === 1 ? "cita pendiente" : "citas pendientes"} de confirmar en el calendario.`
-                    : "Todo al día. No hay citas pendientes de revisión."}
-                </p>
-                <Button
-                  size="sm"
-                  className="mt-3 w-full"
-                  onClick={() => changeTab("calendar")}
-                >
-                  Abrir calendario
-                </Button>
-              </PopoverContent>
-            </Popover>
+            <NotificationBellPopover
+              badgeCount={pendingAppointments}
+              entries={bellEntries}
+              title={sc.notifications}
+              emptyText={sc.allClearText}
+              actionLabel={sc.openCalendar}
+              onAction={() => changeTab("calendar")}
+            />
 
             <span className="hidden sm:block h-5 w-px bg-border-subtle" aria-hidden="true" />
 
@@ -350,7 +536,7 @@ function DashboardShell({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => changeTab("profile")}>
                   <CircleUserRound aria-hidden="true" />
-                  Mi perfil
+                  {sc.myProfile}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -358,7 +544,7 @@ function DashboardShell({
                   className="text-alert focus:bg-alert-soft focus:text-alert"
                 >
                   <LogOut aria-hidden="true" />
-                  Cerrar sesión
+                  {sc.logout}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -440,25 +626,26 @@ function DashboardShell({
           {activeTab === "profile" && (
             <ProfilePanel
               profile={profile}
+              locale={locale}
               onProfileUpdated={onProfileChange}
             />
           )}
         </div>
       </SidebarInset>
 
-      {/* Ownet-Style Mobile Floating Frosted-Glass Dock for Admin & Worker */}
+      {/* Apple-Glass Mobile Floating Dock for Admin & Worker */}
       <MobileFloatingDock
         items={(isAdmin
           ? [
-              { id: "overview", label: "Resumen", icon: LayoutDashboard },
-              { id: "calendar", label: "Agenda", icon: CalendarDays, badge: pendingAppointments },
-              { id: "patients", label: "Pacientes", icon: Users },
-              { id: "exercises", label: "Ejercicios", icon: Dumbbell },
+              { id: "overview", label: sc.dock.overview, icon: LayoutDashboard },
+              { id: "calendar", label: sc.dock.calendar, icon: CalendarDays, badge: pendingAppointments },
+              { id: "patients", label: sc.dock.patients, icon: Users },
+              { id: "exercises", label: sc.dock.exercises, icon: Dumbbell },
             ]
           : [
-              { id: "calendar", label: "Agenda", icon: CalendarDays, badge: pendingAppointments },
-              { id: "routines", label: "Rutinas", icon: Users },
-              { id: "exercises", label: "Biblioteca", icon: Dumbbell },
+              { id: "calendar", label: sc.dock.calendar, icon: CalendarDays, badge: pendingAppointments },
+              { id: "routines", label: sc.dock.routines, icon: Users },
+              { id: "exercises", label: sc.dock.exercisesWorker, icon: Dumbbell },
             ]
         )}
         activeId={activeTab}
@@ -466,6 +653,8 @@ function DashboardShell({
         userName={profile.full_name}
         userSub={profile.auth_email}
         initials={getInitials(profile.full_name) || "CC"}
+        locale={locale}
+        onLocaleChange={onLocaleChange}
         onOpenProfile={() => changeTab("profile")}
         onLogout={onLogout}
         pendingCount={pendingAppointments}
@@ -496,17 +685,27 @@ function DashboardShell({
 
 export function StaffDashboardView({
   profile,
+  locale = "es",
+  onLocaleChange,
   onProfileChange,
   onLogout,
 }: {
   profile: UserProfile;
+  locale?: Locale;
+  onLocaleChange?: (loc: Locale) => void;
   onProfileChange: (p: UserProfile) => void;
   onLogout: () => void;
 }) {
+  const [localLocale, setLocalLocale] = useState<Locale>(locale);
+  const activeLocale = onLocaleChange ? locale : localLocale;
+  const handleLocale = onLocaleChange ?? setLocalLocale;
+
   return (
     <SidebarProvider defaultOpen={true}>
       <DashboardShell
         profile={profile}
+        locale={activeLocale}
+        onLocaleChange={handleLocale}
         onProfileChange={onProfileChange}
         onLogout={onLogout}
       />
@@ -517,6 +716,7 @@ export function StaffDashboardView({
 export function AdminDashboard() {
   const [booting, setBooting] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [locale, setLocale] = useState<Locale>("es");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -570,23 +770,22 @@ export function AdminDashboard() {
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label htmlFor="adm-user" className="cat-label">Correo o usuario</label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="adm-user">Correo o usuario</Label>
+              <Input
                 id="adm-user"
                 name="username"
                 autoComplete="username"
                 spellCheck={false}
                 required
-                placeholder="cat.centre.cat@gmail.com"
+                placeholder="correu@exemple.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                className="cat-input"
               />
             </div>
-            <div>
-              <label htmlFor="adm-pass" className="cat-label">Contraseña</label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="adm-pass">Contraseña</Label>
+              <Input
                 id="adm-pass"
                 name="password"
                 type="password"
@@ -594,7 +793,6 @@ export function AdminDashboard() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="cat-input"
               />
             </div>
             {loginError && (
@@ -639,12 +837,16 @@ export function AdminDashboard() {
   }
 
   return (
-    <SidebarProvider defaultOpen={true}>
-      <DashboardShell
-        profile={profile}
-        onProfileChange={setProfile}
-        onLogout={handleLogout}
-      />
-    </SidebarProvider>
+    <ToastProvider>
+      <SidebarProvider defaultOpen={true}>
+        <DashboardShell
+          profile={profile}
+          locale={locale}
+          onLocaleChange={setLocale}
+          onProfileChange={setProfile}
+          onLogout={handleLogout}
+        />
+      </SidebarProvider>
+    </ToastProvider>
   );
 }

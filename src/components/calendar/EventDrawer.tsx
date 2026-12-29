@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import {
   buildWhatsAppAppointmentUrl,
@@ -68,6 +69,7 @@ export function EventDrawer({
   onSaved,
   onPatientConverted,
 }: EventDrawerProps) {
+  const { notify } = useToast();
   const [mode, setMode] = useState<"event" | "appointment">("event");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -268,6 +270,18 @@ export function EventDrawer({
       }
 
       await onSaved();
+      notify({
+        title:
+          mode === "event"
+            ? editingItem
+              ? "Evento actualizado"
+              : "Evento creado en calendario"
+            : editingItem
+            ? "Cita actualizada"
+            : "Cita creada en calendario",
+        description: mode === "event" ? title.trim() : `${patientName.trim()} · ${apptTime} h`,
+        tone: "success",
+      });
       onOpenChange(false);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error guardando.");
@@ -287,6 +301,10 @@ export function EventDrawer({
         await appointmentRepository.deleteAppointment(editingItem.rawAppointment.id);
       }
       await onSaved();
+      notify({
+        title: editingItem.source === "event" ? "Evento eliminado" : "Cita eliminada",
+        tone: "info",
+      });
       onOpenChange(false);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error eliminando.");
@@ -333,6 +351,11 @@ export function EventDrawer({
         durationMonths: 2,
       });
       await onSaved();
+      notify({
+        title: "Paciente dado de alta desde la cita",
+        description: res.profile.full_name,
+        tone: "success",
+      });
       onOpenChange(false);
       onPatientConverted?.(
         {

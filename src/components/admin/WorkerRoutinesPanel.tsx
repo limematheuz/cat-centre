@@ -4,7 +4,9 @@ import { adminUsersRepository } from "@/repositories/admin-users.repository";
 import { formatShortDate, generateClientPassword, isExpired } from "@/lib/auth-identifier";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +37,7 @@ export function WorkerRoutinesPanel({
   onRefresh,
   onShowCredentials,
 }: Props) {
+  const { notify } = useToast();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [assigningPatient, setAssigningPatient] = useState<StaffRoutinePatientRow | null>(null);
@@ -73,6 +76,11 @@ export function WorkerRoutinesPanel({
         durationMonths: 2,
       });
       setCreateOpen(false);
+      notify({
+        title: "Paciente dado de alta",
+        description: res.profile.full_name,
+        tone: "success",
+      });
       onRefresh();
       onShowCredentials?.({
         fullName: res.profile.full_name,
@@ -262,23 +270,23 @@ export function WorkerRoutinesPanel({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreatePatient} className="space-y-4">
-            <div>
-              <label htmlFor="wp-name" className="cat-label">Nombre completo *</label>
-              <input id="wp-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="wp-name">Nombre completo *</Label>
+              <Input id="wp-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="wp-code" className="cat-label">Correo o usuario *</label>
-              <input id="wp-code" required placeholder="ej. paciente@gmail.com" value={loginCode} onChange={(e) => setLoginCode(e.target.value)} className="cat-input font-mono text-sm" />
+            <div className="space-y-1.5">
+              <Label htmlFor="wp-code">Correo o usuario *</Label>
+              <Input id="wp-code" required placeholder="ej. paciente@gmail.com" value={loginCode} onChange={(e) => setLoginCode(e.target.value)} className="font-mono text-sm" />
             </div>
-            <div>
-              <label htmlFor="wp-phone" className="cat-label">Teléfono (WhatsApp)</label>
-              <input id="wp-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="wp-phone">Teléfono (WhatsApp)</Label>
+              <Input id="wp-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="wp-pw" className="cat-label">Contraseña inicial</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="wp-pw">Contraseña inicial</Label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <input id="wp-pw" type={showPw ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} className="cat-input font-mono text-sm pr-10" />
+                  <Input id="wp-pw" type={showPw ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} className="font-mono text-sm pr-10" />
                   <button
                     type="button"
                     translate="no"

@@ -8,8 +8,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { BodyZone, ExerciseItem, PatientAssignment } from "@/lib/types";
 
@@ -62,6 +71,7 @@ export function PatientAssignmentsDialog({
   onClose,
   onSaved,
 }: Props) {
+  const { notify } = useToast();
   const [selectedZoneId, setSelectedZoneId] = useState<string>("");
   const [levelFilter, setLevelFilter] = useState<number>(0); // 0 = all levels
   const [selectedMap, setSelectedMap] = useState<Map<string, DraftExercise>>(new Map());
@@ -194,6 +204,11 @@ export function PatientAssignmentsDialog({
         programTitle,
       }));
       await routinesRepository.setPatientAssignments(patient.id, payload, assignedBy);
+      notify({
+        title: `Rutina guardada (${payload.length} ejercicios)`,
+        description: patient.full_name,
+        tone: "success",
+      });
       onSaved();
       onClose();
     } catch (err) {
@@ -242,16 +257,16 @@ export function PatientAssignmentsDialog({
               </div>
               <div className="space-y-1">
                 <Label htmlFor="rt-therapist" className="text-xs">Fisioterapeuta asignado</Label>
-                <select
-                  id="rt-therapist"
-                  value={therapistName}
-                  onChange={(e) => setTherapistName(e.target.value)}
-                  className="cat-input h-10 py-1.5 text-sm"
-                >
-                  {THERAPIST_OPTIONS.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                <Select value={therapistName} onValueChange={setTherapistName}>
+                  <SelectTrigger id="rt-therapist" className="min-h-10 h-10 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {THERAPIST_OPTIONS.map((t) => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -435,11 +450,10 @@ export function PatientAssignmentsDialog({
                         )}
                       >
                         <label className="flex items-start gap-3 cursor-pointer">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={checked}
-                            onChange={() => toggleExercise(ex)}
-                            className="mt-0.5 h-5 w-5 accent-brand shrink-0"
+                            onCheckedChange={() => toggleExercise(ex)}
+                            className="mt-0.5"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-navy">{ex.title_es}</p>

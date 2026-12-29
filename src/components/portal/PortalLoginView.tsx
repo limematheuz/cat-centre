@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { authRepository } from "@/repositories/auth.repository";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { UserProfile } from "@/lib/types";
 import type { Locale } from "@/data/therapies";
 import type { PortalCopy } from "./portal-copy";
@@ -148,11 +150,9 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
           </p>
 
           <form method="post" action="/portal/" autoComplete="on" onSubmit={handleSubmit} className="mt-7 space-y-5">
-            <div>
-              <label htmlFor="email" className="cat-label">
-                {copy.userLabel}
-              </label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="email">{copy.userLabel}</Label>
+              <Input
                 id="email"
                 name="email"
                 type="text"
@@ -166,16 +166,13 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
                 placeholder="correu@exemple.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                className="cat-input"
               />
             </div>
 
-            <div>
-              <label htmlFor="current-password" className="cat-label">
-                {copy.passwordLabel}
-              </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="current-password">{copy.passwordLabel}</Label>
               <div className="relative">
-                <input
+                <Input
                   id="current-password"
                   name="password"
                   type={showPw ? "text" : "password"}
@@ -187,7 +184,7 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="cat-input pr-28"
+                  className="pr-28"
                 />
                 <button
                   type="button"

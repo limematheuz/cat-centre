@@ -28,6 +28,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
 import type { BodyZone, ExerciseItem, PatientOverviewRow, PaymentStatus } from "@/lib/types";
 import type { IssuedCredentials } from "./CredentialsDialog";
 import { PatientAssignmentsDialog } from "./PatientAssignmentsDialog";
@@ -60,6 +71,7 @@ export function PatientsPanel({
   onRefresh,
   onShowCredentials,
 }: Props) {
+  const { notify } = useToast();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -150,6 +162,11 @@ export function PatientsPanel({
         adminNotes,
       });
       setCreateOpen(false);
+      notify({
+        title: "Paciente dado de alta",
+        description: res.profile.full_name,
+        tone: "success",
+      });
       onShowCredentials({
         fullName: res.profile.full_name,
         loginCode: res.profile.login_code,
@@ -181,6 +198,11 @@ export function PatientsPanel({
         subscription: { adminNotes: editNotes.trim() },
       });
       setEditingPatient(null);
+      notify({
+        title: "Ficha actualizada",
+        description: editName.trim(),
+        tone: "success",
+      });
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error guardando cambios.");
@@ -206,6 +228,11 @@ export function PatientsPanel({
         role: "patient",
         expiresAt: res.expiresAt,
       });
+      notify({
+        title: "Acceso renovado +2 meses",
+        description: p.full_name,
+        tone: "success",
+      });
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error renovando contraseña.");
@@ -219,6 +246,11 @@ export function PatientsPanel({
     setErrorMsg(null);
     try {
       await adminUsersRepository.updateUser({ userId: p.id, isActive: !p.is_active });
+      notify({
+        title: p.is_active ? "Acceso revocado" : "Acceso activado",
+        description: p.full_name,
+        tone: p.is_active ? "warning" : "success",
+      });
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error actualizando estado.");
@@ -236,6 +268,11 @@ export function PatientsPanel({
         userId: p.id,
         subscription: { paymentStatus: next },
       });
+      notify({
+        title: next === "paid" ? "Pago registrado" : "Pago marcado como pendiente",
+        description: p.full_name,
+        tone: next === "paid" ? "success" : "info",
+      });
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error actualizando pago.");
@@ -250,6 +287,11 @@ export function PatientsPanel({
     try {
       await adminUsersRepository.deleteUser(p.id);
       setConfirmDeleteId(null);
+      notify({
+        title: "Paciente eliminado",
+        description: p.full_name,
+        tone: "info",
+      });
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error eliminando paciente.");
@@ -286,12 +328,12 @@ export function PatientsPanel({
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
             aria-hidden="true"
           />
-          <input
+          <Input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre, usuario o teléfono..."
-            className="cat-input !pl-10 py-2.5 text-sm"
+            className="!pl-10 min-h-10 h-10 text-sm"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -504,43 +546,43 @@ export function PatientsPanel({
           </DialogHeader>
           <form onSubmit={handleCreate} className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="np-name" className="cat-label">Nombre completo *</label>
-                <input id="np-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="cat-input" />
+              <div className="space-y-1.5">
+                <Label htmlFor="np-name">Nombre completo *</Label>
+                <Input id="np-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
               </div>
-              <div>
-                <label htmlFor="np-code" className="cat-label">Correo o usuario *</label>
-                <input
+              <div className="space-y-1.5">
+                <Label htmlFor="np-code">Correo o usuario *</Label>
+                <Input
                   id="np-code"
                   required
                   placeholder="ej. maria@gmail.com"
                   value={loginCode}
                   onChange={(e) => setLoginCode(e.target.value)}
-                  className="cat-input font-mono text-sm"
+                  className="font-mono text-sm"
                 />
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="np-phone" className="cat-label">Teléfono (WhatsApp)</label>
-                <input id="np-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="cat-input" />
+              <div className="space-y-1.5">
+                <Label htmlFor="np-phone">Teléfono (WhatsApp)</Label>
+                <Input id="np-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </div>
-              <div>
-                <label htmlFor="np-email" className="cat-label">Email contacto (opcional)</label>
-                <input id="np-email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="cat-input" />
+              <div className="space-y-1.5">
+                <Label htmlFor="np-email">Email contacto (opcional)</Label>
+                <Input id="np-email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
               </div>
             </div>
-            <div>
-              <label htmlFor="np-pw" className="cat-label">Contraseña aleatoria</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="np-pw">Contraseña aleatoria</Label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <input
+                  <Input
                     id="np-pw"
                     type={showPw ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="cat-input font-mono text-sm pr-10"
+                    className="font-mono text-sm pr-10"
                   />
                   <button
                     type="button"
@@ -560,27 +602,37 @@ export function PatientsPanel({
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="np-dur" className="cat-label">Duración acceso</label>
-                <select id="np-dur" value={durationMonths} onChange={(e) => setDurationMonths(Number(e.target.value))} className="cat-input">
-                  <option value={1}>1 mes</option>
-                  <option value={2}>2 meses (estándar)</option>
-                  <option value={3}>3 meses</option>
-                  <option value={6}>6 meses</option>
-                </select>
+              <div className="space-y-1.5">
+                <Label htmlFor="np-dur">Duración acceso</Label>
+                <Select value={String(durationMonths)} onValueChange={(v) => setDurationMonths(Number(v))}>
+                  <SelectTrigger id="np-dur">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 mes</SelectItem>
+                    <SelectItem value="2">2 meses (estándar)</SelectItem>
+                    <SelectItem value="3">3 meses</SelectItem>
+                    <SelectItem value="6">6 meses</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div>
-                <label htmlFor="np-pay" className="cat-label">Estado de pago</label>
-                <select id="np-pay" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)} className="cat-input">
-                  <option value="paid">Pagado</option>
-                  <option value="pending">Pendiente de pago</option>
-                  <option value="exempt">Exento</option>
-                </select>
+              <div className="space-y-1.5">
+                <Label htmlFor="np-pay">Estado de pago</Label>
+                <Select value={paymentStatus} onValueChange={(v) => setPaymentStatus(v as PaymentStatus)}>
+                  <SelectTrigger id="np-pay">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="paid">Pagado</SelectItem>
+                    <SelectItem value="pending">Pendiente de pago</SelectItem>
+                    <SelectItem value="exempt">Exento</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-            <div>
-              <label htmlFor="np-notes" className="cat-label">Notas internas (solo admin)</label>
-              <textarea id="np-notes" rows={2} value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} className="cat-input text-sm" />
+            <div className="space-y-1.5">
+              <Label htmlFor="np-notes">Notas internas (solo admin)</Label>
+              <Textarea id="np-notes" rows={2} value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} className="text-sm" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setCreateOpen(false)} className="cat-btn-tertiary text-sm">Cancelar</button>
@@ -600,27 +652,27 @@ export function PatientsPanel({
             <DialogDescription>{editingPatient?.login_code}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-            <div>
-              <label htmlFor="ep-name" className="cat-label">Nombre completo *</label>
-              <input id="ep-name" required value={editName} onChange={(e) => setEditName(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-name">Nombre completo *</Label>
+              <Input id="ep-name" required value={editName} onChange={(e) => setEditName(e.target.value)} />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ep-phone" className="cat-label">Teléfono (WhatsApp)</label>
-                <input id="ep-phone" type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="cat-input" />
+              <div className="space-y-1.5">
+                <Label htmlFor="ep-phone">Teléfono (WhatsApp)</Label>
+                <Input id="ep-phone" type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
               </div>
-              <div>
-                <label htmlFor="ep-cemail" className="cat-label">Email de contacto</label>
-                <input id="ep-cemail" type="email" value={editContactEmail} onChange={(e) => setEditContactEmail(e.target.value)} className="cat-input" />
+              <div className="space-y-1.5">
+                <Label htmlFor="ep-cemail">Email de contacto</Label>
+                <Input id="ep-cemail" type="email" value={editContactEmail} onChange={(e) => setEditContactEmail(e.target.value)} />
               </div>
             </div>
-            <div>
-              <label htmlFor="ep-aemail" className="cat-label">Email de acceso (login)</label>
-              <input id="ep-aemail" type="email" required value={editAuthEmail} onChange={(e) => setEditAuthEmail(e.target.value)} className="cat-input font-mono text-sm" />
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-aemail">Email de acceso (login)</Label>
+              <Input id="ep-aemail" type="email" required value={editAuthEmail} onChange={(e) => setEditAuthEmail(e.target.value)} className="font-mono text-sm" />
             </div>
-            <div>
-              <label htmlFor="ep-notes" className="cat-label">Notas internas (solo admin)</label>
-              <textarea id="ep-notes" rows={3} value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="cat-input text-sm" />
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-notes">Notas internas (solo admin)</Label>
+              <Textarea id="ep-notes" rows={3} value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="text-sm" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditingPatient(null)} className="cat-btn-tertiary text-sm">Cancelar</button>

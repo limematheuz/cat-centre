@@ -28,6 +28,18 @@ export interface PatientShellCopy {
   publicWeb: string;
   moreLabel: string;
   openAccount: string;
+  // Sequential lock & notifications
+  lockedLabel: string;
+  lockedTitle: string;
+  lockedBody: (prevTitle: string) => string;
+  lockedLevelWarning: (prevLevel: number) => string;
+  unlockedNext: (nextTitle: string) => string;
+  allDoneToast: string;
+  notificationsTitle: string;
+  notificationsEmpty: string;
+  langChanged: (lang: string) => string;
+  painSavedToast: (score: number) => string;
+  profileUpdatedToast: string;
 }
 
 export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
@@ -58,6 +70,17 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     publicWeb: "Anar al web públic",
     moreLabel: "Més",
     openAccount: "Obrir compte, idioma i menú",
+    lockedLabel: "Bloquejat",
+    lockedTitle: "Completa abans l'exercici previ",
+    lockedBody: (prevTitle) => `Has d'acabar «${prevTitle}» abans de passar a aquest entrenament.`,
+    lockedLevelWarning: (prevLevel) => `Completa primer el Nivell ${prevLevel} abans d'avançar.`,
+    unlockedNext: (nextTitle) => `Següent desbloquejat: ${nextTitle}`,
+    allDoneToast: "Rutina d'avui completada! Molt bona feina.",
+    notificationsTitle: "Notificacions",
+    notificationsEmpty: "Tot al dia. No tens avisos pendents.",
+    langChanged: (lang) => `Idioma canviat a ${lang}`,
+    painSavedToast: (score) => `Registre de molèstia (${score}/10) enviat al teu fisioterapeuta.`,
+    profileUpdatedToast: "Perfil actualitzat correctament.",
   },
   es: {
     myApp: "Mi App",
@@ -86,6 +109,17 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     publicWeb: "Ir a la web pública",
     moreLabel: "Más",
     openAccount: "Abrir cuenta, idioma y menú",
+    lockedLabel: "Bloqueado",
+    lockedTitle: "Completa antes el entrenamiento previo",
+    lockedBody: (prevTitle) => `Debes completar «${prevTitle}» antes de pasar a este entrenamiento.`,
+    lockedLevelWarning: (prevLevel) => `Completa primero el Nivel ${prevLevel} antes de avanzar.`,
+    unlockedNext: (nextTitle) => `Siguiente desbloqueado: ${nextTitle}`,
+    allDoneToast: "¡Rutina de hoy completada! Buen trabajo.",
+    notificationsTitle: "Notificaciones",
+    notificationsEmpty: "Todo al día. No tienes avisos pendientes.",
+    langChanged: (lang) => `Idioma cambiado a ${lang}`,
+    painSavedToast: (score) => `Registro de molestia (${score}/10) enviado a tu fisioterapeuta.`,
+    profileUpdatedToast: "Perfil actualizado correctamente.",
   },
   en: {
     myApp: "My App",
@@ -114,6 +148,17 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     publicWeb: "Go to public website",
     moreLabel: "More",
     openAccount: "Open account, language and menu",
+    lockedLabel: "Locked",
+    lockedTitle: "Complete the previous exercise first",
+    lockedBody: (prevTitle) => `Finish «${prevTitle}» before moving to this workout.`,
+    lockedLevelWarning: (prevLevel) => `Complete Level ${prevLevel} before moving ahead.`,
+    unlockedNext: (nextTitle) => `Next unlocked: ${nextTitle}`,
+    allDoneToast: "Today's routine completed! Great job.",
+    notificationsTitle: "Notifications",
+    notificationsEmpty: "All caught up. No pending alerts.",
+    langChanged: (lang) => `Language changed to ${lang}`,
+    painSavedToast: (score) => `Pain check-in (${score}/10) shared with your physiotherapist.`,
+    profileUpdatedToast: "Profile updated successfully.",
   },
   fr: {
     myApp: "Mon App",
@@ -142,5 +187,16 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     publicWeb: "Aller au site public",
     moreLabel: "Plus",
     openAccount: "Ouvrir compte, langue et menu",
+    lockedLabel: "Verrouillé",
+    lockedTitle: "Terminez d'abord l'exercice précédent",
+    lockedBody: (prevTitle) => `Terminez «${prevTitle}» avant de passer à cet entraînement.`,
+    lockedLevelWarning: (prevLevel) => `Terminez d'abord le Niveau ${prevLevel} avant d'avancer.`,
+    unlockedNext: (nextTitle) => `Suivant débloqué : ${nextTitle}`,
+    allDoneToast: "Routine du jour terminée ! Bravo.",
+    notificationsTitle: "Notifications",
+    notificationsEmpty: "Tout est à jour. Aucun avis en attente.",
+    langChanged: (lang) => `Langue changée en ${lang}`,
+    painSavedToast: (score) => `Suivi de gêne (${score}/10) envoyé à votre kiné.`,
+    profileUpdatedToast: "Profil mis à jour avec succès.",
   },
 };

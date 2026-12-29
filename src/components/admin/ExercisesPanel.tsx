@@ -10,6 +10,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
 import type { BodyZone, ExerciseItem } from "@/lib/types";
 
 interface Props {
@@ -20,6 +31,7 @@ interface Props {
 }
 
 export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }: Props) {
+  const { notify } = useToast();
   const [zoneId, setZoneId] = useState<string>(zones[0]?.id ?? "cervicals");
   const [level, setLevel] = useState<number>(1);
   const [saving, setSaving] = useState(false);
@@ -122,6 +134,11 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
         is_published: true,
       });
       setExDialogOpen(false);
+      notify({
+        title: editingId ? "Ejercicio actualizado" : "Ejercicio creado",
+        description: titleEs || titleCa,
+        tone: "success",
+      });
       onRefresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Error guardando ejercicio.");
@@ -133,6 +150,11 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
   async function handleDelete(ex: ExerciseItem) {
     if (!confirm(`¿Eliminar "${ex.title_es}"?`)) return;
     await adminExercisesRepository.deleteExercise(ex.id);
+    notify({
+      title: "Ejercicio eliminado",
+      description: ex.title_es,
+      tone: "info",
+    });
     onRefresh();
   }
 
@@ -310,66 +332,75 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
           </DialogHeader>
           <form onSubmit={handleSaveExercise} className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ex-zone" className="cat-label">Zona corporal</label>
-                <select id="ex-zone" value={formZone} onChange={(e) => setFormZone(e.target.value)} className="cat-input">
-                  {zones.map((z) => (
-                    <option key={z.id} value={z.id}>{z.title_es}</option>
-                  ))}
-                </select>
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-zone">Zona corporal</Label>
+                <Select value={formZone} onValueChange={setFormZone}>
+                  <SelectTrigger id="ex-zone">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {zones.map((z) => (
+                      <SelectItem key={z.id} value={z.id}>{z.title_es}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <div>
-                <label htmlFor="ex-lvl" className="cat-label">Nivel (1 a 5)</label>
-                <select id="ex-lvl" value={formLevel} onChange={(e) => setFormLevel(Number(e.target.value))} className="cat-input">
-                  {[1, 2, 3, 4, 5].map((l) => (
-                    <option key={l} value={l}>Nivel {l}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ex-t-es" className="cat-label">Título (Español) *</label>
-                <input id="ex-t-es" required value={titleEs} onChange={(e) => setTitleEs(e.target.value)} className="cat-input" />
-              </div>
-              <div>
-                <label htmlFor="ex-t-ca" className="cat-label">Títol (Català) *</label>
-                <input id="ex-t-ca" required value={titleCa} onChange={(e) => setTitleCa(e.target.value)} className="cat-input" />
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ex-dos" className="cat-label">Pauta / Dosis</label>
-                <input id="ex-dos" placeholder="3 series × 10 repeticiones" value={dosage} onChange={(e) => setDosage(e.target.value)} className="cat-input" />
-              </div>
-              <div>
-                <label htmlFor="ex-sum" className="cat-label">Resumen breve</label>
-                <input id="ex-sum" value={summaryEs} onChange={(e) => setSummaryEs(e.target.value)} className="cat-input" />
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-lvl">Nivel (1 a 5)</Label>
+                <Select value={String(formLevel)} onValueChange={(v) => setFormLevel(Number(v))}>
+                  <SelectTrigger id="ex-lvl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map((l) => (
+                      <SelectItem key={l} value={String(l)}>Nivel {l}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ex-i-es" className="cat-label">Instrucciones (Español)</label>
-                <textarea id="ex-i-es" rows={4} value={instructionsEs} onChange={(e) => setInstructionsEs(e.target.value)} className="cat-input text-sm" />
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-t-es">Título (Español) *</Label>
+                <Input id="ex-t-es" required value={titleEs} onChange={(e) => setTitleEs(e.target.value)} />
               </div>
-              <div>
-                <label htmlFor="ex-i-ca" className="cat-label">Instruccions (Català)</label>
-                <textarea id="ex-i-ca" rows={4} value={instructionsCa} onChange={(e) => setInstructionsCa(e.target.value)} className="cat-input text-sm" />
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-t-ca">Títol (Català) *</Label>
+                <Input id="ex-t-ca" required value={titleCa} onChange={(e) => setTitleCa(e.target.value)} />
               </div>
             </div>
 
-            <div>
-              <label htmlFor="ex-vid" className="cat-label">Enlace vídeo (YouTube Oculto o Vimeo)</label>
-              <input
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-dos">Pauta / Dosis</Label>
+                <Input id="ex-dos" placeholder="3 series × 10 repeticiones" value={dosage} onChange={(e) => setDosage(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-sum">Resumen breve</Label>
+                <Input id="ex-sum" value={summaryEs} onChange={(e) => setSummaryEs(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-i-es">Instrucciones (Español)</Label>
+                <Textarea id="ex-i-es" rows={4} value={instructionsEs} onChange={(e) => setInstructionsEs(e.target.value)} className="text-sm" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ex-i-ca">Instruccions (Català)</Label>
+                <Textarea id="ex-i-ca" rows={4} value={instructionsCa} onChange={(e) => setInstructionsCa(e.target.value)} className="text-sm" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ex-vid">Enlace vídeo (YouTube Oculto o Vimeo)</Label>
+              <Input
                 id="ex-vid"
                 type="url"
                 placeholder="https://www.youtube.com/watch?v=..."
                 value={videoUrl}
                 onChange={(e) => setVideoUrl(e.target.value)}
-                className="cat-input"
               />
               {liveVideo.embedUrl && (
                 <div className="mt-3 aspect-video w-full overflow-hidden rounded-2xl border border-border-subtle bg-navy">
@@ -434,13 +465,13 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
             <DialogDescription>Se añadirá al catálogo de ejercicios (niveles 1–5).</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateZone} className="space-y-4">
-            <div>
-              <label htmlFor="nz-ca" className="cat-label">Nom en Català *</label>
-              <input id="nz-ca" required placeholder="ex. Espatlla" value={newZoneCa} onChange={(e) => setNewZoneCa(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="nz-ca">Nom en Català *</Label>
+              <Input id="nz-ca" required placeholder="ex. Espatlla" value={newZoneCa} onChange={(e) => setNewZoneCa(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="nz-es" className="cat-label">Nombre en Español *</label>
-              <input id="nz-es" required placeholder="ej. Hombro" value={newZoneEs} onChange={(e) => setNewZoneEs(e.target.value)} className="cat-input" />
+            <div className="space-y-1.5">
+              <Label htmlFor="nz-es">Nombre en Español *</Label>
+              <Input id="nz-es" required placeholder="ej. Hombro" value={newZoneEs} onChange={(e) => setNewZoneEs(e.target.value)} />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setZoneDialogOpen(false)} className="cat-btn-tertiary text-sm">Cancelar</button>

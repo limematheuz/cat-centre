@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useToast } from "@/components/ui/toast";
 import type { UserProfile } from "@/lib/types";
 import type { Locale } from "@/data/therapies";
 
@@ -114,6 +115,7 @@ function getInitials(name: string): string {
 }
 
 export function ProfilePanel({ profile, locale = "es", onProfileUpdated }: Props) {
+  const { notify } = useToast();
   const isPatient = profile.role === "patient";
   const pCopy = PATIENT_COPY[locale] ?? PATIENT_COPY.es;
 
@@ -164,13 +166,13 @@ export function ProfilePanel({ profile, locale = "es", onProfileUpdated }: Props
     }
 
     onProfileUpdated?.(res.profile);
-    setProfileMsg(
-      isPatient
-        ? pCopy.saved
-        : res.emailChanged
-        ? "Datos y correo de acceso actualizados correctamente."
-        : "Datos del perfil actualizados correctamente."
-    );
+    const okText = isPatient
+      ? pCopy.saved
+      : res.emailChanged
+      ? "Datos y correo de acceso actualizados correctamente."
+      : "Datos del perfil actualizados correctamente.";
+    setProfileMsg(okText);
+    notify({ title: okText, tone: "success" });
   }
 
   async function handleChangePassword(e: React.FormEvent) {
@@ -199,6 +201,7 @@ export function ProfilePanel({ profile, locale = "es", onProfileUpdated }: Props
     setNewPassword("");
     setConfirmPassword("");
     setPwMsg("Contraseña actualizada correctamente.");
+    notify({ title: "Contraseña actualizada correctamente.", tone: "success" });
   }
 
   const remainingDays = isPatient ? getRemainingDays(profile.expires_at) : null;

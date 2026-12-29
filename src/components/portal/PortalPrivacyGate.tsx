@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowRight, Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { authRepository } from "@/repositories/auth.repository";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LanguageMenu } from "@/components/ui/language-menu";
 import type { UserProfile } from "@/lib/types";
 import type { Locale } from "@/data/therapies";
 
@@ -157,17 +158,7 @@ export function PortalPrivacyGate({
             </div>
           </div>
 
-          <select
-            aria-label="Language"
-            value={locale}
-            onChange={(e) => onLocaleChange(e.target.value as Locale)}
-            className="rounded-full border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-bold text-navy uppercase cursor-pointer"
-          >
-            <option value="ca">CA</option>
-            <option value="es">ES</option>
-            <option value="en">EN</option>
-            <option value="fr">FR</option>
-          </select>
+          <LanguageMenu locale={locale} onLocaleChange={onLocaleChange} />
         </div>
 
         <div>

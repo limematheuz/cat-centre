@@ -841,6 +841,24 @@ create policy "Read own or staff all assignments"
     or (patient_id = (select auth.uid()) and (select private.is_active_valid_patient()))
   );
 
+create or replace function private.is_patient_user(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where id = p_user_id
+      and role = 'patient'
+  );
+$$;
+
+revoke execute on function private.is_patient_user(uuid) from public, anon;
+grant execute on function private.is_patient_user(uuid) to authenticated;
+
 drop policy if exists "Admin insert assignments" on public.patient_exercise_assignments;
 drop policy if exists "Staff insert assignments" on public.patient_exercise_assignments;
 create policy "Staff insert assignments"
@@ -849,12 +867,7 @@ create policy "Staff insert assignments"
   to authenticated
   with check (
     (select private.is_active_staff())
-    and exists (
-      select 1
-      from public.profiles p
-      where p.id = patient_id
-        and p.role = 'patient'
-    )
+    and (select private.is_patient_user(patient_id))
   );
 
 drop policy if exists "Admin update assignments" on public.patient_exercise_assignments;

@@ -3,6 +3,7 @@ import { format, subDays } from "date-fns";
 import { ca, enGB, es, fr } from "date-fns/locale";
 import {
   Activity,
+  AlertTriangle,
   CalendarCheck2,
   CalendarDays,
   Check,
@@ -13,6 +14,7 @@ import {
   ExternalLink,
   Home,
   Layers,
+  Lock,
   LogOut,
   MessageCircle,
   Play,
@@ -61,8 +63,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LanguageMenu } from "@/components/ui/language-menu";
+import {
+  type BellEntry,
+  NotificationBellPopover,
+  ToastProvider,
+  useToast,
+} from "@/components/ui/toast";
 import { ProfilePanel } from "@/components/admin/ProfilePanel";
 import { StaffDashboardView } from "@/components/admin/AdminDashboard";
+import { LOCALE_META } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { getPortalCopy } from "./portal-copy";
 import { PortalLoginView } from "./PortalLoginView";
@@ -208,6 +218,7 @@ function PatientDashboardShell({
 }) {
   const { open, isMobile } = useSidebar();
   const collapsed = !open && !isMobile;
+  const { notify } = useToast();
   const copy = getPortalCopy(locale);
   const tLabels = TAB_LABELS[locale] ?? TAB_LABELS.ca;
   const pc = PATIENT_COPY[locale] ?? PATIENT_COPY.es;
@@ -219,6 +230,15 @@ function PatientDashboardShell({
   const [playerList, setPlayerList] = useState<ExerciseItem[]>([]);
   const [playerIndex, setPlayerIndex] = useState(0);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [lockAlert, setLockAlert] = useState<string | null>(null);
+
+  const orderedExercises = useMemo(() => {
+    return [...exercises].sort((a, b) => {
+      if (a.level !== b.level) return a.level - b.level;
+      if (a.zone_id !== b.zone_id) return a.zone_id.localeCompare(b.zone_id);
+      return a.sort_order - b.sort_order;
+    });
+  }, [exercises]);
 
   const todayIso = format(new Date(), "yyyy-MM-dd");
   const completedTodayIds = useMemo(() => {
@@ -228,6 +248,11 @@ function PatientDashboardShell({
     }
     return s;
   }, [logs, todayIso]);
+
+  const nextPendingIndex = useMemo(() => {
+    const idx = orderedExercises.findIndex((ex) => !completedTodayIds.has(ex.id));
+    return idx === -1 ? 0 : idx;
+  }, [orderedExercises, completedTodayIds]);
 
   const firstAssign = assignments[0];
   const programTitle = firstAssign?.program_title || "Plan de Recuperación Activa";
@@ -240,7 +265,7 @@ function PatientDashboardShell({
 
   const remainingDays = getRemainingDays(profile.expires_at);
   const validityPct = remainingDays !== null ? Math.min(100, Math.max(4, Math.round((remainingDays / 60) * 100))) : 100;
-  const totalMinutes = exercises.reduce((s, ex) => s + (ex.estimated_minutes ?? 4), 0);
+  const totalMinutes = orderedExercises.reduce((s, ex) => s + (ex.estimated_minutes ?? 4), 0);
   const nextAppt = appointments[0] ?? null;
 
   const completedDateSet = useMemo(
@@ -267,24 +292,60 @@ function PatientDashboardShell({
     });
   }, [completedDateSet, logs, scheduledDays, locale]);
 
+  function warnLocked(prevEx: ExerciseItem) {
+    const prevTitle = localizeField(prevEx, "title", locale);
+    const msg = pc.lockedBody(prevTitle);
+    setLockAlert(msg);
+    notify({
+      title: pc.lockedTitle,
+      description: msg,
+      tone: "warning",
+    });
+  }
+
   function openPlayer(list: ExerciseItem[], startIdx = 0) {
     if (list.length === 0) return;
+    if (startIdx > 0 && !completedTodayIds.has(list[startIdx - 1].id)) {
+      warnLocked(list[startIdx - 1]);
+      return;
+    }
+    setLockAlert(null);
     setPlayerList(list);
     setPlayerIndex(startIdx);
     setPlayerOpen(true);
   }
 
-  async function handleToggleToday(ex: ExerciseItem) {
+  async function handleToggleToday(list: ExerciseItem[], idx: number) {
+    const ex = list[idx];
+    if (!ex) return;
+    const isCurrentlyDone = completedTodayIds.has(ex.id);
+    if (!isCurrentlyDone && idx > 0 && !completedTodayIds.has(list[idx - 1].id)) {
+      warnLocked(list[idx - 1]);
+      return;
+    }
+    setLockAlert(null);
     setTogglingId(ex.id);
     try {
-      if (completedTodayIds.has(ex.id)) {
+      if (isCurrentlyDone) {
         await portalRepository.unlogExerciseCompletion(profile.id, ex.id, todayIso);
+        notify({
+          title: localizeField(ex, "title", locale),
+          description: pc.pending(orderedExercises.length - completedTodayIds.size + 1, totalMinutes),
+          tone: "info",
+        });
       } else {
         await portalRepository.logExerciseCompletion({
           patientId: profile.id,
           exerciseId: ex.id,
           completedDate: todayIso,
           painScore: 2,
+        });
+        const nextEx = list[idx + 1];
+        notify({
+          title: nextEx
+            ? pc.unlockedNext(localizeField(nextEx, "title", locale))
+            : pc.allDoneToast,
+          tone: "success",
         });
       }
       await onRefreshBundle();
@@ -300,11 +361,12 @@ function PatientDashboardShell({
       completedDate: todayIso,
       painScore,
     });
+    setLockAlert(null);
     await onRefreshBundle();
   }
 
   async function handleQuickPainCheckin(score: number) {
-    const firstEx = exercises[0];
+    const firstEx = orderedExercises[0];
     if (!firstEx) return;
     await portalRepository.logExerciseCompletion({
       patientId: profile.id,
@@ -313,8 +375,55 @@ function PatientDashboardShell({
       painScore: score,
       feedbackNote: `Check-in diario: ${score}/10`,
     });
+    notify({ title: pc.painSavedToast(score), tone: "success" });
     await onRefreshBundle();
   }
+
+  const bellEntries = useMemo<BellEntry[]>(() => {
+    const out: BellEntry[] = [];
+    if (nextAppt) {
+      out.push({
+        id: "next-appt",
+        title: `${pc.nextVisit}: ${formatShortDate(nextAppt.appointment_date, locale)} · ${nextAppt.appointment_time}h`,
+        description: nextAppt.therapy_title,
+        tone: "info",
+        actionLabel: tLabels.calendar,
+        onAction: () => setTab("calendar"),
+      });
+    }
+    const leftCount = Math.max(0, orderedExercises.length - completedTodayIds.size);
+    if (orderedExercises.length > 0) {
+      out.push({
+        id: "today-status",
+        title: leftCount === 0 ? pc.routineDone : pc.pending(leftCount, totalMinutes),
+        description:
+          leftCount > 0
+            ? localizeField(orderedExercises[nextPendingIndex], "title", locale)
+            : undefined,
+        tone: leftCount === 0 ? "success" : "warning",
+        actionLabel: tLabels.today,
+        onAction: () => setTab("today"),
+      });
+    }
+    if (remainingDays !== null && remainingDays <= 10) {
+      out.push({
+        id: "expiry-warn",
+        title: pc.daysLeft(remainingDays),
+        tone: "warning",
+      });
+    }
+    return out;
+  }, [
+    nextAppt,
+    orderedExercises,
+    completedTodayIds,
+    nextPendingIndex,
+    totalMinutes,
+    remainingDays,
+    locale,
+    pc,
+    tLabels,
+  ]);
 
   const desktopNav: Array<{ id: PatientTab; label: string; icon: typeof Home }> = [
     { id: "today", label: tLabels.today, icon: Home },
@@ -325,7 +434,7 @@ function PatientDashboardShell({
 
   const activeZone = zones.find((z) => z.id === activeZoneId) ?? null;
   const zoneExercises = activeZone
-    ? exercises.filter((e) => e.zone_id === activeZone.id)
+    ? orderedExercises.filter((e) => e.zone_id === activeZone.id)
     : [];
   const filteredZoneExercises =
     levelFilter === 0
@@ -429,17 +538,14 @@ function PatientDashboardShell({
               </Badge>
             )}
 
-            <select
-              aria-label="Language"
-              value={locale}
-              onChange={(e) => onLocaleChange(e.target.value as Locale)}
-              className="rounded-full border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-bold uppercase text-navy cursor-pointer"
-            >
-              <option value="ca">CA</option>
-              <option value="es">ES</option>
-              <option value="en">EN</option>
-              <option value="fr">FR</option>
-            </select>
+            <NotificationBellPopover
+              badgeCount={Math.max(0, orderedExercises.length - completedTodayIds.size) > 0 ? 1 : 0}
+              entries={bellEntries}
+              title={pc.notificationsTitle}
+              emptyText={pc.notificationsEmpty}
+            />
+
+            <LanguageMenu locale={locale} onLocaleChange={onLocaleChange} />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -577,11 +683,11 @@ function PatientDashboardShell({
                         </div>
                       </div>
                     )}
-                    {exercises.length > 0 && (
+                    {orderedExercises.length > 0 && (
                       <div className="pt-1">
                         <button
                           type="button"
-                          onClick={() => openPlayer(exercises, 0)}
+                          onClick={() => openPlayer(orderedExercises, nextPendingIndex)}
                           className="inline-flex h-12 items-center gap-2 rounded-full bg-surface px-6 font-display text-sm font-extrabold text-navy shadow-lg transition-transform hover:scale-[1.02] cursor-pointer"
                         >
                           <Play className="h-4 w-4 fill-brand text-brand" aria-hidden="true" />
@@ -591,7 +697,7 @@ function PatientDashboardShell({
                     )}
                   </div>
 
-                  <CircularProgressRing done={completedTodayIds.size} total={exercises.length} label={pc.ringToday} />
+                  <CircularProgressRing done={completedTodayIds.size} total={orderedExercises.length} label={pc.ringToday} />
                 </div>
               </div>
 
@@ -730,15 +836,26 @@ function PatientDashboardShell({
                   </button>
                 </div>
 
-                {exercises.length === 0 ? (
+                {lockAlert && (
+                  <div
+                    role="alert"
+                    className="flex items-center gap-2.5 rounded-2xl border border-amber/40 bg-warn-soft px-4 py-3 text-xs font-bold text-warn"
+                  >
+                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{lockAlert}</span>
+                  </div>
+                )}
+
+                {orderedExercises.length === 0 ? (
                   <div className="cat-card p-8 text-center space-y-2">
                     <p className="font-display text-lg font-bold text-navy">{copy.noZonesTitle}</p>
                     <p className="text-sm text-muted">{copy.noZonesBody}</p>
                   </div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2">
-                    {exercises.map((ex, idx) => {
+                    {orderedExercises.map((ex, idx) => {
                       const done = completedTodayIds.has(ex.id);
+                      const isLocked = idx > 0 && !completedTodayIds.has(orderedExercises[idx - 1].id);
                       const img = ZONE_IMAGES[ex.zone_id] || "/images/therapy-fisioterapia.webp";
                       return (
                         <article
@@ -747,34 +864,58 @@ function PatientDashboardShell({
                             "flex items-center gap-3.5 rounded-3xl border p-3.5 transition-all",
                             done
                               ? "border-ok/30 bg-ok-soft/65"
+                              : isLocked
+                              ? "border-border-subtle/80 bg-surface-alt/55 opacity-80"
                               : "border-border-subtle bg-surface shadow-xs hover:border-brand/60"
                           )}
                         >
                           <button
                             type="button"
-                            onClick={() => openPlayer(exercises, idx)}
+                            onClick={() => openPlayer(orderedExercises, idx)}
                             className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-navy cursor-pointer group"
-                            aria-label={`Ver vídeo de ${localizeField(ex, "title", locale)}`}
+                            aria-label={
+                              isLocked
+                                ? pc.lockedTitle
+                                : `Ver vídeo de ${localizeField(ex, "title", locale)}`
+                            }
                           >
                             <img
                               src={img}
                               alt=""
-                              className="h-full w-full object-cover opacity-85 transition-transform group-hover:scale-105"
+                              className={cn(
+                                "h-full w-full object-cover transition-transform",
+                                isLocked ? "opacity-45 grayscale" : "opacity-85 group-hover:scale-105"
+                              )}
                             />
-                            <span className="absolute inset-0 flex items-center justify-center bg-navy/25">
-                              <Play className="h-5 w-5 fill-white text-white drop-shadow" aria-hidden="true" />
+                            <span className="absolute inset-0 flex items-center justify-center bg-navy/30">
+                              {isLocked ? (
+                                <Lock className="h-5 w-5 text-white drop-shadow" aria-hidden="true" />
+                              ) : (
+                                <Play className="h-5 w-5 fill-white text-white drop-shadow" aria-hidden="true" />
+                              )}
                             </span>
                           </button>
 
                           <button
                             type="button"
-                            onClick={() => openPlayer(exercises, idx)}
+                            onClick={() => openPlayer(orderedExercises, idx)}
                             className="min-w-0 flex-1 text-left cursor-pointer"
                           >
+                            <div className="flex items-center gap-1.5 mb-0.5">
+                              <span className="font-accent text-[10px] font-bold uppercase text-muted tabular-nums">
+                                #{idx + 1} · N{ex.level}
+                              </span>
+                              {isLocked && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-[10px] font-bold text-warn">
+                                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                  {pc.lockedLabel}
+                                </span>
+                              )}
+                            </div>
                             <p
                               className={cn(
                                 "font-display text-sm font-extrabold leading-snug line-clamp-2",
-                                done ? "text-ok line-through" : "text-navy"
+                                done ? "text-ok line-through" : isLocked ? "text-muted" : "text-navy"
                               )}
                             >
                               {localizeField(ex, "title", locale)}
@@ -787,16 +928,28 @@ function PatientDashboardShell({
                           <button
                             type="button"
                             disabled={togglingId === ex.id}
-                            onClick={() => handleToggleToday(ex)}
-                            aria-label={done ? "Marcar como pendiente" : "Marcar como hecho"}
+                            onClick={() => handleToggleToday(orderedExercises, idx)}
+                            aria-label={
+                              isLocked
+                                ? pc.lockedTitle
+                                : done
+                                ? "Marcar como pendiente"
+                                : "Marcar como hecho"
+                            }
                             className={cn(
                               "flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl transition-all cursor-pointer",
                               done
                                 ? "bg-ok text-white shadow-sm"
+                                : isLocked
+                                ? "border border-border-subtle bg-surface-alt text-muted"
                                 : "border-2 border-border-subtle bg-canvas text-navy hover:border-brand hover:bg-brand-sky"
                             )}
                           >
-                            <Check className={cn("h-6 w-6", !done && "opacity-35")} aria-hidden="true" />
+                            {isLocked ? (
+                              <Lock className="h-5 w-5" aria-hidden="true" />
+                            ) : (
+                              <Check className={cn("h-6 w-6", !done && "opacity-35")} aria-hidden="true" />
+                            )}
                           </button>
                         </article>
                       );
@@ -943,12 +1096,20 @@ function PatientDashboardShell({
                     </div>
                   ) : (
                     <div className="grid gap-3 md:grid-cols-2">
-                      {filteredZoneExercises.map((ex, idx) => {
+                      {filteredZoneExercises.map((ex) => {
+                        const seqIdx = zoneExercises.findIndex((item) => item.id === ex.id);
                         const done = completedTodayIds.has(ex.id);
+                        const isLocked =
+                          seqIdx > 0 && !completedTodayIds.has(zoneExercises[seqIdx - 1].id);
                         return (
                           <article
                             key={ex.id}
-                            className="rounded-3xl border border-border-subtle bg-surface p-5 shadow-xs space-y-3"
+                            className={cn(
+                              "rounded-3xl border p-5 shadow-xs space-y-3",
+                              isLocked
+                                ? "border-border-subtle/80 bg-surface-alt/55 opacity-85"
+                                : "border-border-subtle bg-surface"
+                            )}
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div>
@@ -957,6 +1118,12 @@ function PatientDashboardShell({
                                   <Badge variant="sky" className="tabular-nums">
                                     {ex.custom_sets ?? 3} × {ex.custom_reps || ex.dosage || "10 reps"}
                                   </Badge>
+                                  {isLocked && (
+                                    <Badge variant="warn">
+                                      <Lock className="h-3 w-3" aria-hidden="true" />
+                                      {pc.lockedLabel}
+                                    </Badge>
+                                  )}
                                 </div>
                                 <h3 className="font-display text-base font-extrabold text-navy">
                                   {localizeField(ex, "title", locale)}
@@ -965,16 +1132,22 @@ function PatientDashboardShell({
                               <button
                                 type="button"
                                 disabled={togglingId === ex.id}
-                                onClick={() => handleToggleToday(ex)}
+                                onClick={() => handleToggleToday(zoneExercises, seqIdx)}
                                 className={cn(
                                   "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl cursor-pointer",
                                   done
                                     ? "bg-ok text-white"
+                                    : isLocked
+                                    ? "border border-border-subtle bg-surface-alt text-muted"
                                     : "border-2 border-border-subtle bg-canvas text-navy"
                                 )}
-                                aria-label="Completar"
+                                aria-label={isLocked ? pc.lockedTitle : "Completar"}
                               >
-                                <Check className={cn("h-5 w-5", !done && "opacity-35")} aria-hidden="true" />
+                                {isLocked ? (
+                                  <Lock className="h-4.5 w-4.5" aria-hidden="true" />
+                                ) : (
+                                  <Check className={cn("h-5 w-5", !done && "opacity-35")} aria-hidden="true" />
+                                )}
                               </button>
                             </div>
                             {ex.patient_note && (
@@ -984,11 +1157,25 @@ function PatientDashboardShell({
                             )}
                             <button
                               type="button"
-                              onClick={() => openPlayer(filteredZoneExercises, idx)}
-                              className="cat-btn-primary h-12 w-full rounded-2xl text-sm"
+                              onClick={() => openPlayer(zoneExercises, seqIdx)}
+                              className={cn(
+                                "h-12 w-full rounded-2xl text-sm inline-flex items-center justify-center gap-2 font-display font-bold cursor-pointer",
+                                isLocked
+                                  ? "border border-border-subtle bg-surface-alt text-muted"
+                                  : "cat-btn-primary"
+                              )}
                             >
-                              <Play className="h-4 w-4 fill-white" aria-hidden="true" />
-                              {pc.openVideo}
+                              {isLocked ? (
+                                <>
+                                  <Lock className="h-4 w-4" aria-hidden="true" />
+                                  {pc.lockedTitle}
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="h-4 w-4 fill-white" aria-hidden="true" />
+                                  {pc.openVideo}
+                                </>
+                              )}
                             </button>
                           </article>
                         );
@@ -1022,6 +1209,8 @@ function PatientDashboardShell({
         onLocaleChange={onLocaleChange}
         onOpenProfile={() => setTab("profile")}
         onLogout={onLogout}
+        pendingCount={Math.max(0, orderedExercises.length - completedTodayIds.size)}
+        onOpenNotifications={() => setTab("calendar")}
         validityLabel={
           remainingDays !== null ? copy.daysLeft(remainingDays) : undefined
         }
@@ -1074,17 +1263,28 @@ function PatientPortalAppInner() {
   const [appointments, setAppointments] = useState<PatientUpcomingAppointment[]>([]);
   const [dataError, setDataError] = useState<string | null>(null);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = next;
-    }
-    try {
-      window.localStorage.setItem("cat_portal_locale", next);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const { notify } = useToast();
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = next;
+      }
+      try {
+        window.localStorage.setItem("cat_portal_locale", next);
+      } catch {
+        // Ignore storage errors
+      }
+      const pCopy = PATIENT_COPY[next] ?? PATIENT_COPY.ca;
+      notify({
+        title: pCopy.langChanged(LOCALE_META[next].label),
+        tone: "info",
+        durationMs: 2400,
+      });
+    },
+    [notify]
+  );
 
   const copy = getPortalCopy(locale);
 
@@ -1175,6 +1375,8 @@ function PatientPortalAppInner() {
     return (
       <StaffDashboardView
         profile={profile}
+        locale={locale}
+        onLocaleChange={setLocale}
         onProfileChange={setProfile}
         onLogout={handleLogout}
       />
@@ -1270,7 +1472,9 @@ class PortalErrorBoundary extends Component<
 export function PatientPortalApp() {
   return (
     <PortalErrorBoundary>
-      <PatientPortalAppInner />
+      <ToastProvider>
+        <PatientPortalAppInner />
+      </ToastProvider>
     </PortalErrorBoundary>
   );
 }
