@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format, subDays } from "date-fns";
-import { es } from "date-fns/locale";
+import { ca, enGB, es, fr } from "date-fns/locale";
 import {
   Activity,
   CalendarCheck2,
@@ -76,6 +76,8 @@ import { PwaInstallBanner } from "./PwaInstallWidget";
 import { PATIENT_COPY } from "./patient-copy";
 
 type PatientTab = "today" | "routine" | "calendar" | "progress" | "profile";
+
+const DATE_LOC = { ca, es, en: enGB, fr };
 
 const ZONE_IMAGES: Record<string, string> = {
   cervicals: "/images/therapy-osteopatia.webp",
@@ -248,6 +250,7 @@ function PatientDashboardShell({
 
   // 7-Day strip centered ending today (Lea style, zero horizontal scroll)
   const sevenDayStrip = useMemo(() => {
+    const dateLocale = DATE_LOC[locale] ?? ca;
     return Array.from({ length: 7 }, (_, i) => {
       const d = subDays(new Date(), 6 - i);
       const key = format(d, "yyyy-MM-dd");
@@ -255,14 +258,14 @@ function PatientDashboardShell({
       return {
         key,
         dayNum: format(d, "d"),
-        dayShort: format(d, "EEE", { locale: es }).slice(0, 2).toUpperCase(),
+        dayShort: format(d, "EEE", { locale: dateLocale }).slice(0, 2).toUpperCase(),
         done: completedDateSet.has(key),
         isToday: i === 6,
         scheduled: scheduledDays.includes(isoDow),
         count: logs.filter((l) => l.completed_date === key).length,
       };
     });
-  }, [completedDateSet, logs, scheduledDays]);
+  }, [completedDateSet, logs, scheduledDays, locale]);
 
   function openPlayer(list: ExerciseItem[], startIdx = 0) {
     if (list.length === 0) return;
@@ -505,6 +508,7 @@ function PatientDashboardShell({
             <PatientProgressView
               logs={logs}
               totalAssigned={exercises.length}
+              locale={locale}
               onQuickPainCheckin={handleQuickPainCheckin}
             />
           )}
@@ -515,7 +519,7 @@ function PatientDashboardShell({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-accent text-[11px] font-extrabold uppercase tracking-wider text-brand">
-                    {format(new Date(), "EEEE, d MMM", { locale: es })}
+                    {format(new Date(), "EEEE, d MMM", { locale: DATE_LOC[locale] ?? ca })}
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">
                     {copy.welcome(profile.full_name.split(" ")[0] || profile.full_name)}

@@ -43,6 +43,7 @@ const LABELS: Record<
     painTitle: string;
     painHint: string;
     doneBtn: string;
+    doneToday: string;
     savedNext: string;
     alertPhysio: string;
     viewPdf: string;
@@ -57,6 +58,7 @@ const LABELS: Record<
     painTitle: "Com notes la molèstia? (0 = cap dolor, 10 = fort)",
     painHint: "El teu fisio ho veurà abans de la propera sessió.",
     doneBtn: "Exercici completat!",
+    doneToday: "Fet avui",
     savedNext: "Completat! Passant al següent...",
     alertPhysio: "Em fa mal? Avisar al fisio",
     viewPdf: "Veure PDF explicatiu",
@@ -70,6 +72,7 @@ const LABELS: Record<
     painTitle: "¿Cómo notas la molestia? (0 = sin dolor, 10 = fuerte)",
     painHint: "Tu fisio lo verá antes de la próxima sesión.",
     doneBtn: "¡Ejercicio completado!",
+    doneToday: "Hecho hoy",
     savedNext: "¡Completado! Pasando al siguiente...",
     alertPhysio: "¿Me duele? Avisar al fisio",
     viewPdf: "Ver PDF explicativo",
@@ -83,6 +86,7 @@ const LABELS: Record<
     painTitle: "Pain check-in (0 = none, 10 = strong)",
     painHint: "Your physio reads this before your next visit.",
     doneBtn: "Mark exercise done!",
+    doneToday: "Done today",
     savedNext: "Saved! Moving to next...",
     alertPhysio: "Too painful? Message physio",
     viewPdf: "View PDF guide",
@@ -96,6 +100,7 @@ const LABELS: Record<
     painTitle: "Niveau de gêne (0 = aucune, 10 = forte)",
     painHint: "Votre kiné le verra avant la prochaine séance.",
     doneBtn: "Exercice terminé !",
+    doneToday: "Fait aujourd'hui",
     savedNext: "Enregistré ! Exercice suivant...",
     alertPhysio: "Douleur ? Prévenir le kiné",
     viewPdf: "Voir le guide PDF",
@@ -222,7 +227,7 @@ export function GuidedExercisePlayer({
               {isDone && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-sm font-bold text-white backdrop-blur-md">
                   <Check className="h-4 w-4" aria-hidden="true" />
-                  Hecho hoy
+                  {l.doneToday}
                 </span>
               )}
             </div>

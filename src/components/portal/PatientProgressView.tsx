@@ -1,21 +1,126 @@
 import { useMemo, useState } from "react";
 import { format, subDays } from "date-fns";
-import { es } from "date-fns/locale";
+import { ca, enGB, es, fr } from "date-fns/locale";
 import { Activity, Flame, TrendingDown, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { Locale } from "@/data/therapies";
 import type { PatientExerciseLog } from "@/lib/types";
+
+const DATE_LOC = { ca, es, en: enGB, fr };
+
+const COPY: Record<
+  Locale,
+  {
+    currentPain: string;
+    ptsLess: (d: number) => string;
+    exercisesDone: string;
+    activeDays: string;
+    painChartTitle: string;
+    painChartSub: string;
+    improving: string;
+    painChartAria: string;
+    painEmpty: string;
+    weeklyTitle: string;
+    weeklySub: string;
+    checkinTitle: string;
+    checkinSub: string;
+    savePainBtn: (n: number) => string;
+    saved: string;
+  }
+> = {
+  ca: {
+    currentPain: "Dolor actual (EVA)",
+    ptsLess: (d) => `${d} pts menys`,
+    exercisesDone: "Exercicis fets",
+    activeDays: "Dies actius (30d)",
+    painChartTitle: "Evolució de la molèstia",
+    painChartSub: "Escala 0 (cap dolor) a 10 (fort)",
+    improving: "Millorant",
+    painChartAria: "Gràfic evolució dolor",
+    painEmpty:
+      "Registra com a mínim 2 dies d'exercicis per veure la teva corba d'evolució.",
+    weeklyTitle: "Constància últims 7 dies",
+    weeklySub: "Exercicis completats cada dia",
+    checkinTitle: "Com et trobes avui?",
+    checkinSub:
+      "Toca un número del 0 al 10 per avisar el teu fisioterapeuta de la teva evolució.",
+    savePainBtn: (n) => `Desar com em trobo (${n}/10)`,
+    saved: "Desat!",
+  },
+  es: {
+    currentPain: "Dolor actual (EVA)",
+    ptsLess: (d) => `${d} pts menos`,
+    exercisesDone: "Ejercicios hechos",
+    activeDays: "Días activos (30d)",
+    painChartTitle: "Evolución de la molestia",
+    painChartSub: "Escala 0 (sin dolor) a 10 (fuerte)",
+    improving: "Mejorando",
+    painChartAria: "Gráfico evolución dolor",
+    painEmpty:
+      "Registra al menos 2 días de ejercicios para ver tu curva de evolución.",
+    weeklyTitle: "Constancia últimos 7 días",
+    weeklySub: "Ejercicios completados cada día",
+    checkinTitle: "¿Cómo te encuentras hoy?",
+    checkinSub:
+      "Toca un número del 0 al 10 para avisar a tu fisioterapeuta de tu evolución.",
+    savePainBtn: (n) => `Guardar cómo me siento (${n}/10)`,
+    saved: "¡Guardado!",
+  },
+  en: {
+    currentPain: "Current pain (VAS)",
+    ptsLess: (d) => `${d} pts less`,
+    exercisesDone: "Exercises done",
+    activeDays: "Active days (30d)",
+    painChartTitle: "Pain evolution",
+    painChartSub: "Scale 0 (no pain) to 10 (severe)",
+    improving: "Improving",
+    painChartAria: "Pain evolution chart",
+    painEmpty:
+      "Log at least 2 days of exercises to see your progress curve.",
+    weeklyTitle: "Last 7 days consistency",
+    weeklySub: "Exercises completed each day",
+    checkinTitle: "How do you feel today?",
+    checkinSub:
+      "Tap a number from 0 to 10 to let your physiotherapist track your progress.",
+    savePainBtn: (n) => `Save how I feel (${n}/10)`,
+    saved: "Saved!",
+  },
+  fr: {
+    currentPain: "Douleur actuelle (EVA)",
+    ptsLess: (d) => `${d} pts de moins`,
+    exercisesDone: "Exercices faits",
+    activeDays: "Jours actifs (30j)",
+    painChartTitle: "Évolution de la gêne",
+    painChartSub: "Échelle 0 (aucune douleur) à 10 (forte)",
+    improving: "En amélioration",
+    painChartAria: "Graphique d'évolution de la douleur",
+    painEmpty:
+      "Enregistrez au moins 2 jours d'exercices pour voir votre courbe d'évolution.",
+    weeklyTitle: "Régularité des 7 derniers jours",
+    weeklySub: "Exercices réalisés chaque jour",
+    checkinTitle: "Comment vous sentez-vous aujourd'hui ?",
+    checkinSub:
+      "Touchez un chiffre de 0 à 10 pour informer votre kinésithérapeute de votre évolution.",
+    savePainBtn: (n) => `Enregistrer mon ressenti (${n}/10)`,
+    saved: "Enregistré !",
+  },
+};
 
 interface Props {
   logs: PatientExerciseLog[];
   totalAssigned: number;
+  locale: Locale;
   onQuickPainCheckin: (score: number) => Promise<void>;
 }
 
 export function PatientProgressView({
   logs,
   totalAssigned,
+  locale,
   onQuickPainCheckin,
 }: Props) {
+  const c = COPY[locale] ?? COPY.ca;
+  const dateLocale = DATE_LOC[locale] ?? ca;
   const [selectedPain, setSelectedPain] = useState<number>(3);
   const [savedToast, setSavedToast] = useState(false);
 
@@ -33,10 +138,10 @@ export function PatientProgressView({
       .slice(-8)
       .map(([date, vals]) => ({
         date,
-        label: format(new Date(`${date}T12:00:00`), "d MMM", { locale: es }),
+        label: format(new Date(`${date}T12:00:00`), "d MMM", { locale: dateLocale }),
         value: vals.reduce((s, v) => s + v, 0) / vals.length,
       }));
-  }, [logs]);
+  }, [logs, dateLocale]);
 
   // Last 7 days adherence bars
   const weeklyBars = useMemo(() => {
@@ -46,12 +151,12 @@ export function PatientProgressView({
       const count = logs.filter((l) => l.completed_date === key).length;
       const pct = totalAssigned > 0 ? Math.min(100, Math.round((count / totalAssigned) * 100)) : 0;
       return {
-        label: format(d, "EEE", { locale: es }).slice(0, 2).toUpperCase(),
+        label: format(d, "EEE", { locale: dateLocale }).slice(0, 2).toUpperCase(),
         count,
         pct,
       };
     });
-  }, [logs, totalAssigned]);
+  }, [logs, totalAssigned, dateLocale]);
 
   const latestPain = painPoints.at(-1)?.value ?? null;
   const firstPain = painPoints[0]?.value ?? null;
@@ -91,7 +196,7 @@ export function PatientProgressView({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="cat-bento-hero rounded-3xl p-5 text-white col-span-2 sm:col-span-1">
           <p className="font-accent text-[11px] font-bold uppercase tracking-wider text-[#B8EAE0]">
-            Dolor actual (EVA)
+            {c.currentPain}
           </p>
           <p className="mt-1 font-display text-4xl font-extrabold tabular-nums">
             {latestPain !== null ? latestPain.toFixed(1) : "—"}
@@ -100,7 +205,7 @@ export function PatientProgressView({
           {painDelta !== null && (
             <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/18 px-2.5 py-0.5 text-[11px] font-bold text-[#B8EAE0]">
               <TrendingDown className="h-3 w-3" aria-hidden="true" />
-              {painDelta <= 0 ? `${painDelta} pts menos` : `+${painDelta} pts`}
+              {painDelta <= 0 ? c.ptsLess(painDelta) : `+${painDelta} pts`}
             </span>
           )}
         </div>
@@ -110,7 +215,7 @@ export function PatientProgressView({
           <p className="mt-2 font-display text-3xl font-extrabold text-navy tabular-nums">
             {logs.length}
           </p>
-          <p className="text-xs font-bold text-muted">Ejercicios hechos</p>
+          <p className="text-xs font-bold text-muted">{c.exercisesDone}</p>
         </div>
 
         <div className="cat-bento-glass rounded-3xl p-5">
@@ -118,7 +223,7 @@ export function PatientProgressView({
           <p className="mt-2 font-display text-3xl font-extrabold text-navy tabular-nums">
             {uniqueDays}
           </p>
-          <p className="text-xs font-bold text-muted">Días activos (30d)</p>
+          <p className="text-xs font-bold text-muted">{c.activeDays}</p>
         </div>
       </div>
 
@@ -129,20 +234,20 @@ export function PatientProgressView({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-base font-extrabold text-navy">
-                Evolución de la molestia
+                {c.painChartTitle}
               </h3>
-              <p className="text-xs text-muted">Escala 0 (sin dolor) a 10 (fuerte)</p>
+              <p className="text-xs text-muted">{c.painChartSub}</p>
             </div>
             {painDelta !== null && painDelta < 0 && (
               <span className="rounded-full bg-ok-soft px-3 py-1 text-xs font-bold text-ok">
-                Mejorando
+                {c.improving}
               </span>
             )}
           </div>
 
           {coords.length >= 2 ? (
             <div className="w-full overflow-hidden">
-              <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-36" role="img" aria-label="Gráfico evolución dolor">
+              <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-36" role="img" aria-label={c.painChartAria}>
                 <defs>
                   <linearGradient id="catPainGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#00a896" stopOpacity="0.35" />
@@ -178,7 +283,7 @@ export function PatientProgressView({
             </div>
           ) : (
             <p className="rounded-2xl bg-canvas p-6 text-center text-xs text-muted">
-              Registra al menos 2 días de ejercicios para ver tu curva de evolución.
+              {c.painEmpty}
             </p>
           )}
         </div>
@@ -187,9 +292,9 @@ export function PatientProgressView({
         <div className="rounded-3xl border border-border-subtle bg-surface p-5 shadow-xs space-y-4">
           <div>
             <h3 className="font-display text-base font-extrabold text-navy">
-              Constancia últimos 7 días
+              {c.weeklyTitle}
             </h3>
-            <p className="text-xs text-muted">Ejercicios completados cada día</p>
+            <p className="text-xs text-muted">{c.weeklySub}</p>
           </div>
           <div className="grid grid-cols-7 items-end gap-2 h-36 pt-2">
             {weeklyBars.map((b, i) => (
@@ -214,10 +319,10 @@ export function PatientProgressView({
       <div className="cat-bento-glass rounded-3xl p-5 space-y-4">
         <div>
           <h3 className="font-display text-base font-extrabold text-navy">
-            ¿Cómo te encuentras hoy?
+            {c.checkinTitle}
           </h3>
           <p className="text-xs text-muted">
-            Toca un número del 0 al 10 para avisar a tu fisioterapeuta de tu evolución.
+            {c.checkinSub}
           </p>
         </div>
         <div className="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
@@ -246,12 +351,12 @@ export function PatientProgressView({
             onClick={handleSavePain}
             className="cat-btn-primary h-11 text-sm px-5"
           >
-            Guardar cómo me siento ({selectedPain}/10)
+            {c.savePainBtn(selectedPain)}
           </button>
           {savedToast && (
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ok">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              ¡Guardado!
+              {c.saved}
             </span>
           )}
         </div>
