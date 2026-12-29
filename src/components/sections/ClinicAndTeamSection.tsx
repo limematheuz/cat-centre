@@ -133,8 +133,7 @@ const COPY: Record<
   {
     eyebrow: string;
     heading: string;
-    quote: string;
-    pillars: { title: string; desc: string }[];
+    trustChips: string[];
     conditionsEyebrow: string;
     conditionsTitle: string;
     conditions: { title: string; desc: string }[];
@@ -146,12 +145,7 @@ const COPY: Record<
   ca: {
     eyebrow: "El centre i el nostre equip",
     heading: "Tractem l'origen del dolor, no només el símptoma puntual",
-    quote: "«Amb l'Osteopatia donem moviment a on està restringit, i la vida és moviment.»",
-    pillars: [
-      { title: "01 · Globalitat", desc: "Columna, postura, vísceres i descans en una sola valoració." },
-      { title: "02 · Rigor Clínic", desc: "Més de 20 anys a Torroella de Montgrí amb tracte proper." },
-      { title: "03 · Moviment Actiu", desc: "Exercicis personalitzats i seguiment real." },
-    ],
+    trustChips: ["+20 anys a Torroella", "6 especialistes col·legiats", "Visió global + exercicis actius"],
     conditionsEyebrow: "Què tractem a consulta",
     conditionsTitle: "Recuperació real per al teu dia a dia",
     conditions: [
@@ -166,12 +160,7 @@ const COPY: Record<
   es: {
     eyebrow: "El centro y nuestro equipo",
     heading: "Tratamos el origen del dolor, no solo el síntoma puntual",
-    quote: "«Con la Osteopatía devolvemos movimiento donde está restringido, y la vida es movimiento.»",
-    pillars: [
-      { title: "01 · Globalidad", desc: "Columna, postura, vísceras y descanso en una sola valoración." },
-      { title: "02 · Rigor Clínico", desc: "Más de 20 años en Torroella de Montgrí con trato cercano." },
-      { title: "03 · Movimiento Activo", desc: "Ejercicios personalizados y seguimiento real." },
-    ],
+    trustChips: ["+20 años en Torroella", "6 especialistas colegiados", "Visión global + ejercicios activos"],
     conditionsEyebrow: "Qué tratamos en consulta",
     conditionsTitle: "Recuperación real para tu día a día",
     conditions: [
@@ -186,12 +175,7 @@ const COPY: Record<
   en: {
     eyebrow: "Our clinic & team",
     heading: "We treat the root cause of pain, never isolated symptoms",
-    quote: "“With Osteopathy we restore movement where it is restricted—and life is movement.”",
-    pillars: [
-      { title: "01 · Global View", desc: "Spine, posture, habits, and sleep in one assessment." },
-      { title: "02 · Clinical Rigor", desc: "Over 20 years in Torroella de Montgrí." },
-      { title: "03 · Active Recovery", desc: "Tailored exercises and real follow-up." },
-    ],
+    trustChips: ["20+ yrs in Torroella", "6 licensed specialists", "Global view + active recovery"],
     conditionsEyebrow: "Conditions we treat",
     conditionsTitle: "Lasting relief for everyday movement",
     conditions: [
@@ -206,12 +190,7 @@ const COPY: Record<
   fr: {
     eyebrow: "Le centre et notre équipe",
     heading: "Nous traitons l'origine de la douleur, pas le symptôme isolé",
-    quote: "« Avec l'ostéopathie nous redonnons du mouvement là où il est restreint, et la vie c'est le mouvement. »",
-    pillars: [
-      { title: "01 · Globalité", desc: "Colonne, posture, habitudes et sommeil réunis." },
-      { title: "02 · Rigueur Clinique", desc: "Plus de 20 ans à Torroella de Montgrí." },
-      { title: "03 · Mouvement Actif", desc: "Exercices guidés et suivi continu." },
-    ],
+    trustChips: ["+20 ans à Torroella", "6 spécialistes diplômés", "Approche globale + exercices"],
     conditionsEyebrow: "Pathologies traitées",
     conditionsTitle: "Soulagement durable au quotidien",
     conditions: [
@@ -242,61 +221,172 @@ export function ClinicAndTeamSection({ locale }: Props) {
   }, [paused]);
 
   return (
-    <section id="equip" className="bg-surface py-16 sm:py-20">
+    <section id="equip" className="bg-surface py-14 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-10">
-        {/* Top Row: Compact Philosophy + What We Treat */}
-        <div className="grid gap-8 lg:grid-cols-[1.12fr_0.88fr] lg:items-start">
-          <div className="space-y-5">
-            <span className="cat-eyebrow-pill">
-              <img src="/brand/cat-isotipo-color.svg" alt="" width={16} height={16} aria-hidden="true" className="h-4 w-4" />
-              {c.eyebrow}
-            </span>
-            <h2 className="font-display text-3xl font-extrabold leading-[1.14] tracking-tight text-navy sm:text-[2.3rem]">
-              {c.heading}
-            </h2>
-            <p className="border-l-4 border-brand pl-4 text-sm sm:text-base font-medium italic text-navy-soft">
-              {c.quote}
-            </p>
+        {/* Compact Header + Inline Trust Chips (eliminates 3 tall stacked cards on mobile) */}
+        <div className="max-w-3xl">
+          <span className="cat-eyebrow-pill">
+            <img src="/brand/cat-isotipo-color.svg" alt="" width={16} height={16} aria-hidden="true" className="h-4 w-4" />
+            {c.eyebrow}
+          </span>
+          <h2 className="mt-3.5 font-display text-2xl sm:text-4xl font-extrabold leading-[1.15] tracking-tight text-navy">
+            {c.heading}
+          </h2>
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            {c.trustChips.map((chip) => (
+              <span
+                key={chip}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-3 py-1 font-accent text-[11px] font-bold text-navy-soft"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+                {chip}
+              </span>
+            ))}
+          </div>
+        </div>
 
-            <div className="grid gap-3 pt-1 sm:grid-cols-3">
-              {c.pillars.map((p) => (
-                <div key={p.title} className="rounded-2xl border border-border-subtle bg-canvas p-4">
-                  <CheckCircle2 className="h-4.5 w-4.5 text-brand mb-2" aria-hidden="true" />
-                  <h3 className="font-accent text-[11px] font-bold uppercase tracking-wider text-navy">
-                    {p.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">{p.desc}</p>
-                </div>
-              ))}
+        {/* Priority-Ordered 2-Column Grid: Team Spotlight FIRST (mobile top / desktop left), Conditions SECOND — zero nested boxes */}
+        <div className="mt-7 grid gap-5 lg:grid-cols-[1.14fr_0.86fr] lg:items-stretch">
+          {/* #1 Priority: Interactive Specialist Team Card (single clean container, no inner boxed card) */}
+          <div
+            className="flex min-w-0 flex-col rounded-[28px] border border-border-subtle bg-canvas p-4 sm:p-6 shadow-[0_10px_30px_rgba(13,59,102,0.05)]"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+          >
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-accent text-[11px] font-bold uppercase tracking-[0.08em] text-brand">
+                  {c.teamLabel}
+                </span>
+                <span className="font-accent text-[11px] font-bold text-muted tabular-nums">
+                  {activeIdx + 1} / {TEAM_MEMBERS.length}
+                </span>
+              </div>
+
+              {/* Clickable Avatar Pills Strip */}
+              <div className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {TEAM_MEMBERS.map((m, idx) => {
+                  const active = idx === activeIdx;
+                  return (
+                    <button
+                      key={m.name}
+                      type="button"
+                      onClick={() => setActiveIdx(idx)}
+                      aria-pressed={active}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full p-0.5 pr-3 font-display text-xs font-bold transition-all cursor-pointer ${
+                        active
+                          ? "bg-navy text-surface shadow-sm"
+                          : "border border-border-subtle bg-surface text-navy hover:border-brand"
+                      }`}
+                    >
+                      <img
+                        src={m.image}
+                        alt={m.name}
+                        width={28}
+                        height={28}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-6.5 w-6.5 rounded-full object-cover object-top"
+                      />
+                      <span>{m.shortName}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Active Specialist Spotlight directly on card surface (no nested border box) */}
+            <motion.div
+              key={member.name}
+              initial={{ opacity: 0.45, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+              className="mt-4 flex flex-1 flex-col justify-between border-t border-border-subtle pt-4"
+            >
+              <div className="flex items-center gap-3.5 sm:gap-5">
+                <img
+                  src={member.image}
+                  alt={`${member.name} — ${member.role[locale]}`}
+                  width={112}
+                  height={112}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-18 w-18 sm:h-24 sm:w-24 shrink-0 rounded-2xl object-cover object-top shadow-sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-display text-lg sm:text-xl font-extrabold leading-snug text-navy">
+                    {member.name}
+                  </p>
+                  <p className="mt-0.5 font-accent text-xs font-bold text-brand">
+                    {member.role[locale]}
+                  </p>
+                  <p className="mt-1 text-xs sm:text-sm leading-snug text-muted">
+                    {member.credential[locale]}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  {TEAM_MEMBERS.map((m, idx) => (
+                    <span
+                      key={m.name}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        idx === activeIdx ? "w-5 bg-brand" : "w-1.5 bg-border-subtle"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <a
+                  href={`/terapies/${member.therapySlug}/`}
+                  className="group inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface border border-border-subtle px-4 py-1.5 font-display text-xs font-bold text-navy hover:border-brand hover:bg-brand-sky transition-colors"
+                >
+                  <span>{c.viewTherapy}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-brand transition-transform group-hover:rotate-45" aria-hidden="true" />
+                </a>
+              </div>
+            </motion.div>
+
+            {/* Keep all 6 specialist names/roles present for SEO */}
+            <ul className="sr-only">
+              {TEAM_MEMBERS.map((m) => (
+                <li key={m.name}>
+                  {m.name} — {m.role[locale]} ({m.credential[locale]})
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="rounded-[28px] border border-border-subtle bg-canvas p-5 sm:p-6">
-            <p className="font-accent text-[11px] font-bold uppercase tracking-[0.08em] text-brand">
-              {c.conditionsEyebrow}
-            </p>
-            <h3 className="mt-1.5 font-display text-xl font-extrabold leading-tight text-navy">
-              {c.conditionsTitle}
-            </h3>
+          {/* #2 Priority: What We Treat — clean hairline-divided list (no nested boxes) */}
+          <div className="flex min-w-0 flex-col justify-between rounded-[28px] border border-border-subtle bg-canvas p-4 sm:p-6">
+            <div>
+              <p className="font-accent text-[11px] font-bold uppercase tracking-[0.08em] text-brand">
+                {c.conditionsEyebrow}
+              </p>
+              <h3 className="mt-1 font-display text-lg sm:text-xl font-extrabold leading-tight text-navy">
+                {c.conditionsTitle}
+              </h3>
 
-            <ul className="mt-4 space-y-2.5">
-              {c.conditions.map((cond, idx) => {
-                const Icon = conditionIcons[idx] ?? Activity;
-                return (
-                  <li key={cond.title} className="flex items-start gap-3 rounded-2xl bg-surface p-3.5 border border-border-subtle/70">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-sky text-brand">
-                      <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="font-display text-sm font-extrabold text-navy">{cond.title}</p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-muted">{cond.desc}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+              <ul className="mt-3 divide-y divide-border-subtle">
+                {c.conditions.map((cond, idx) => {
+                  const Icon = conditionIcons[idx] ?? Activity;
+                  return (
+                    <li key={cond.title} className="flex items-start gap-3 py-3 first:pt-2 last:pb-1">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-sky text-brand mt-0.5">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-display text-sm font-extrabold text-navy">{cond.title}</p>
+                        <p className="mt-0.5 text-xs leading-snug text-muted">{cond.desc}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border-subtle">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
               <a
                 href={BUSINESS.googleMapsUrl}
                 target="_blank"
@@ -311,96 +401,6 @@ export function ClinicAndTeamSection({ locale }: Props) {
               </span>
             </div>
           </div>
-        </div>
-
-        {/* Bottom Row: Contained, Dynamic Interactive Team Dock (6 Real Specialists) */}
-        <div
-          className="mt-8 rounded-[28px] border border-border-subtle bg-canvas p-4 sm:p-6 shadow-[0_10px_30px_rgba(13,59,102,0.05)]"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-        >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <span className="font-accent text-[11px] font-bold uppercase tracking-[0.08em] text-brand shrink-0">
-              {c.teamLabel}
-            </span>
-
-            {/* Clickable Avatar Pills Strip */}
-            <div className="flex max-w-full items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {TEAM_MEMBERS.map((m, idx) => {
-                const active = idx === activeIdx;
-                return (
-                  <button
-                    key={m.name}
-                    type="button"
-                    onClick={() => setActiveIdx(idx)}
-                    aria-pressed={active}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-full p-1 pr-3.5 font-display text-xs font-bold transition-all cursor-pointer ${
-                      active
-                        ? "bg-navy text-surface shadow-sm"
-                        : "border border-border-subtle bg-surface text-navy hover:border-brand"
-                    }`}
-                  >
-                    <img
-                      src={m.image}
-                      alt={m.name}
-                      width={32}
-                      height={32}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-7 w-7 rounded-full object-cover object-top"
-                    />
-                    <span>{m.shortName}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Active Specialist Compact Spotlight */}
-          <motion.div
-            key={member.name}
-            initial={{ opacity: 0.4, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
-            className="mt-4 flex flex-col items-start gap-4 rounded-2xl border border-border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5"
-          >
-            <img
-              src={member.image}
-              alt={`${member.name} — ${member.role[locale]}`}
-              width={112}
-              height={112}
-              loading="lazy"
-              decoding="async"
-              className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl object-cover object-top shadow-sm"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-lg sm:text-xl font-extrabold text-navy">
-                {member.name}
-              </p>
-              <p className="mt-0.5 font-accent text-xs font-bold text-brand">
-                {member.role[locale]}
-              </p>
-              <p className="mt-1 text-xs sm:text-sm text-muted">
-                {member.credential[locale]}
-              </p>
-            </div>
-            <a
-              href={`/terapies/${member.therapySlug}/`}
-              className="group inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-sky px-4 py-2 font-display text-xs font-bold text-navy hover:bg-brand hover:text-surface transition-colors"
-            >
-              <span>{c.viewTherapy}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:rotate-45" aria-hidden="true" />
-            </a>
-          </motion.div>
-
-          {/* Keep all 6 specialist names/roles present for SEO */}
-          <ul className="sr-only">
-            {TEAM_MEMBERS.map((m) => (
-              <li key={m.name}>
-                {m.name} — {m.role[locale]} ({m.credential[locale]})
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
     </section>

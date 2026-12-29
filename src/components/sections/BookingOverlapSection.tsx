@@ -1,4 +1,4 @@
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { BUSINESS } from "@/data/business";
 import { AppointmentForm } from "./AppointmentForm";
 import type { Dictionary, Locale } from "@/i18n";
@@ -28,6 +28,9 @@ const LABELS: Record<
     cardEmail: string;
     cardCall: string;
     cardLocation: string;
+    landlineLabel: string;
+    shortWeekdays: string;
+    shortSaturday: string;
   }
 > = {
   ca: {
@@ -43,6 +46,9 @@ const LABELS: Record<
     cardEmail: "Escriu-nos un correu",
     cardCall: "Truca o WhatsApp directe",
     cardLocation: "El nostre centre",
+    landlineLabel: "Telèfon fix",
+    shortWeekdays: "Dl – Dv",
+    shortSaturday: "Ds",
   },
   es: {
     eyebrow: "Cita previa · Torroella",
@@ -57,6 +63,9 @@ const LABELS: Record<
     cardEmail: "Escríbenos un correo",
     cardCall: "Llama o WhatsApp directo",
     cardLocation: "Nuestro centro",
+    landlineLabel: "Teléfono fijo",
+    shortWeekdays: "L – V",
+    shortSaturday: "Sáb",
   },
   en: {
     eyebrow: "Appointment · Torroella",
@@ -71,6 +80,9 @@ const LABELS: Record<
     cardEmail: "Email Us Today",
     cardCall: "Call or WhatsApp",
     cardLocation: "Our Location",
+    landlineLabel: "Landline",
+    shortWeekdays: "Mon – Fri",
+    shortSaturday: "Sat",
   },
   fr: {
     eyebrow: "Rendez-vous · Torroella",
@@ -85,6 +97,9 @@ const LABELS: Record<
     cardEmail: "Envoyer un e-mail",
     cardCall: "Appeler ou WhatsApp",
     cardLocation: "Notre cabinet",
+    landlineLabel: "Téléphone",
+    shortWeekdays: "Lun – Ven",
+    shortSaturday: "Sam",
   },
 };
 
@@ -107,9 +122,9 @@ export function BookingOverlapSection({
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-10">
         {/* Elevated Warm Alabaster Container */}
         <div className="rounded-[28px] sm:rounded-[34px] border border-border-subtle bg-surface p-4 sm:p-8 lg:p-10 shadow-[0_24px_70px_rgba(13,59,102,0.07)]">
-          <div className="grid gap-10 lg:grid-cols-[0.84fr_1.16fr] lg:items-start">
-            {/* Left Column: Intro + Rounded Schedule Table */}
-            <div className="space-y-6">
+          <div className="grid gap-7 lg:gap-10 lg:grid-cols-[0.74fr_1.26fr] lg:items-start">
+            {/* Left Column: Intro + Quiet Unboxed Editorial Schedule (keeps form as main protagonist) */}
+            <div className="space-y-5">
               <div>
                 <span className="cat-eyebrow-pill">
                   <img
@@ -122,58 +137,43 @@ export function BookingOverlapSection({
                   />
                   {l.eyebrow}
                 </span>
-                <h2 className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight text-navy sm:text-4xl">
+                <h2 className="mt-3.5 font-display text-2xl sm:text-4xl font-extrabold leading-tight tracking-tight text-navy">
                   {headingOverride ?? l.heading}
                 </h2>
-                <p className="mt-3 text-base leading-relaxed text-muted">
+                <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-muted">
                   {introOverride ?? l.intro}
                 </p>
               </div>
 
-              <div className="overflow-hidden rounded-3xl border border-border-subtle bg-canvas/65">
-                <table className="w-full text-sm">
-                  <thead className="bg-surface-alt/70 text-navy">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-accent text-xs font-bold uppercase tracking-wider">
-                        {l.tableDay}
-                      </th>
-                      <th className="px-4 py-3 text-right font-accent text-xs font-bold uppercase tracking-wider">
-                        {l.tableSchedule}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-subtle">
-                    <tr>
-                      <td className="px-4 py-3.5 font-semibold text-ink">
-                        {dict.clinic.weekdaysLabel}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-accent font-bold text-navy tabular-nums">
-                        {BUSINESS.schedule.weekdays}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3.5 font-semibold text-ink">
-                        {dict.clinic.saturdayLabel}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-accent font-bold text-navy tabular-nums">
-                        {BUSINESS.schedule.saturday}
-                      </td>
-                    </tr>
-                    <tr className="bg-surface-alt/40">
-                      <td className="px-4 py-3.5 font-semibold text-muted">{l.sunday}</td>
-                      <td className="px-4 py-3.5 text-right">
-                        <span className="inline-flex rounded-full bg-surface-alt px-3 py-0.5 font-accent text-xs font-bold text-muted">
-                          {l.closed}
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div className="border-t border-border-subtle pt-4">
+                <p className="inline-flex items-center gap-1.5 font-accent text-[11px] font-bold uppercase tracking-wider text-muted">
+                  <Clock className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                  {l.tableSchedule}
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
+                    <span className="font-semibold text-muted">{l.shortWeekdays}</span>
+                    <span className="font-accent font-extrabold text-navy tabular-nums">
+                      {BUSINESS.schedule.weekdays}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
+                    <span className="font-semibold text-muted">{l.shortSaturday}</span>
+                    <span className="font-accent font-extrabold text-navy tabular-nums">
+                      {BUSINESS.schedule.saturday}
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold text-muted/85">
+                    · {l.sunday}: {l.closed}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Right Column: shadcn/ui Direct Booking Panel */}
-            <div className="rounded-[24px] sm:rounded-[28px] border border-border-subtle bg-canvas p-4 sm:p-7">
+            {/* Right Column: Prominent shadcn/ui Direct Booking Panel */}
+            <div className="rounded-[24px] sm:rounded-[30px] border border-border-subtle bg-canvas p-4 sm:p-7 shadow-sm">
               <h3 className="font-display text-2xl font-extrabold text-navy">{l.formTitle}</h3>
               <p className="mt-1 text-sm text-muted">{l.formSub}</p>
 
@@ -187,14 +187,14 @@ export function BookingOverlapSection({
             </div>
           </div>
 
-          {/* Mobile Compact Quick-Contact Bento Dock (< md) — saves ~65% vertical scroll */}
+          {/* Mobile Compact Quick-Contact Bento Dock (< md) — Both phone numbers + Email + Maps in 2 slim rows */}
           <div className="mt-6 space-y-2 md:hidden">
             <div className="grid grid-cols-2 gap-2">
               <a
                 href={BUSINESS.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2.5 rounded-2xl bg-brand px-3 py-2.5 text-surface shadow-sm active:scale-[0.99]"
+                className="flex items-center gap-2 rounded-2xl bg-brand px-3 py-2.5 text-surface shadow-sm active:scale-[0.99]"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-brand">
                   <Phone className="h-4 w-4" aria-hidden="true" />
@@ -210,39 +210,49 @@ export function BookingOverlapSection({
               </a>
 
               <a
-                href={`mailto:${BUSINESS.email}`}
-                className="flex items-center gap-2.5 rounded-2xl border border-border-subtle bg-canvas px-3 py-2.5 text-navy active:scale-[0.99]"
+                href={BUSINESS.phoneLandlineHref}
+                className="flex items-center gap-2 rounded-2xl border border-border-subtle bg-canvas px-3 py-2.5 text-navy active:scale-[0.99]"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-sky text-brand">
-                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <Phone className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 leading-tight">
                   <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-muted">
-                    Email
+                    {l.landlineLabel}
                   </p>
-                  <p className="truncate font-display text-xs font-bold text-navy">
-                    {BUSINESS.email}
+                  <p className="truncate font-accent text-xs font-bold tabular-nums text-navy">
+                    {BUSINESS.phoneLandlineDisplay}
                   </p>
                 </div>
               </a>
             </div>
 
-            <a
-              href={BUSINESS.googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-canvas/85 px-3.5 py-2 text-navy active:scale-[0.99]"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <MapPin className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                <span className="truncate font-display text-xs font-bold">
-                  {BUSINESS.address.street}, {BUSINESS.address.town}
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={`mailto:${BUSINESS.email}`}
+                className="flex items-center gap-2 rounded-2xl border border-border-subtle bg-canvas/85 px-3 py-2 text-navy active:scale-[0.99]"
+              >
+                <Mail className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+                <span className="truncate font-display text-[11px] font-bold">
+                  {BUSINESS.email}
                 </span>
-              </span>
-              <span className="shrink-0 rounded-full bg-brand-sky px-2.5 py-0.5 font-accent text-[10px] font-bold text-brand">
-                Mapa ↗
-              </span>
-            </a>
+              </a>
+
+              <a
+                href={BUSINESS.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-1.5 rounded-2xl border border-border-subtle bg-canvas/85 px-3 py-2 text-navy active:scale-[0.99]"
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+                  <span className="truncate font-display text-[11px] font-bold">
+                    C/ Roser, 18
+                  </span>
+                </span>
+                <span className="shrink-0 font-accent text-[10px] font-bold text-brand">↗</span>
+              </a>
+            </div>
           </div>
 
           {/* Desktop & Tablet 3-Card Contact Strip (md+) */}

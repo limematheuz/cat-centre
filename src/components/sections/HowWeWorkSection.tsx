@@ -153,7 +153,7 @@ export function HowWeWorkSection({ dict, locale }: Props) {
               {/* Neutral dark bottom vignette so transparent card stays crisp and legible */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/55 via-black/18 to-transparent"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 sm:h-3/5 bg-gradient-to-t from-black/70 via-black/32 to-transparent"
               />
             </div>
 

@@ -25,29 +25,52 @@ interface Props {
 
 const MANUAL_SLUGS = new Set(["fisioterapia", "osteopatia", "rpg"]);
 
-const FILTER_LABELS: Record<Locale, { all: string; manual: string; integrative: string; techUnit: string }> = {
+const FILTER_LABELS: Record<
+  Locale,
+  {
+    all: string;
+    manual: string;
+    integrative: string;
+    allShort: string;
+    manualShort: string;
+    integrativeShort: string;
+    techUnit: string;
+  }
+> = {
   ca: {
     all: "Totes les especialitats (9)",
     manual: "Teràpia manual i postural (3)",
     integrative: "Salut integrativa i prevenció (6)",
+    allShort: "Totes (9)",
+    manualShort: "Manual (3)",
+    integrativeShort: "Integrativa (6)",
     techUnit: "tècniques",
   },
   es: {
     all: "Todas las especialidades (9)",
     manual: "Terapia manual y postural (3)",
     integrative: "Salud integrativa y prevención (6)",
+    allShort: "Todas (9)",
+    manualShort: "Manual (3)",
+    integrativeShort: "Integrativa (6)",
     techUnit: "técnicas",
   },
   en: {
     all: "All specialties (9)",
     manual: "Manual & postural therapy (3)",
     integrative: "Integrative & preventive (6)",
+    allShort: "All (9)",
+    manualShort: "Manual (3)",
+    integrativeShort: "Integrative (6)",
     techUnit: "techniques",
   },
   fr: {
     all: "Toutes les spécialités (9)",
     manual: "Thérapie manuelle & posturale (3)",
     integrative: "Santé intégrative & prévention (6)",
+    allShort: "Toutes (9)",
+    manualShort: "Manuelle (3)",
+    integrativeShort: "Intégrative (6)",
     techUnit: "techniques",
   },
 };
@@ -227,25 +250,26 @@ export function SpecialtiesSection({ dict, locale }: Props) {
           <p className="mt-3 text-base text-muted">{dict.therapies.subtitle}</p>
         </div>
 
-        {/* Single-row scrollable pill filter on narrow phones */}
+        {/* Zero-scroll 3-column segmented pill filter on mobile */}
         <div className="mt-8 flex justify-center">
-          <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full bg-surface-alt p-1.5 shadow-inner [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="grid w-full max-w-md grid-cols-3 items-center gap-1 rounded-full bg-surface-alt p-1 shadow-inner sm:inline-flex sm:w-auto sm:max-w-none sm:gap-1.5 sm:p-1.5">
             {[
-              { id: "all" as const, label: f.all },
-              { id: "manual" as const, label: f.manual },
-              { id: "integrative" as const, label: f.integrative },
+              { id: "all" as const, label: f.all, shortLabel: f.allShort },
+              { id: "manual" as const, label: f.manual, shortLabel: f.manualShort },
+              { id: "integrative" as const, label: f.integrative, shortLabel: f.integrativeShort },
             ].map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => selectTab(item.id)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 font-accent text-xs font-bold transition-all cursor-pointer ${
+                className={`whitespace-nowrap rounded-full px-2 py-2 text-center font-accent text-[11px] font-bold transition-all cursor-pointer sm:px-4 sm:text-xs ${
                   tab === item.id
                     ? "bg-navy text-surface shadow-sm"
                     : "text-navy hover:bg-surface/70"
                 }`}
               >
-                {item.label}
+                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </button>
             ))}
           </div>
