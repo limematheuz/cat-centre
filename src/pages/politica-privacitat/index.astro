@@ -9,38 +9,82 @@ const dict = getDictionary("ca");
 <BaseLayout
   dict={dict}
   locale="ca"
-  title="Política de Privacitat | CAT Centre Torroella de Montgrí"
-  description="Política de privacitat i protecció de dades RGPD de CAT — Centre d'Assistència Terapèutica, incloent el portal privat d'exercicis."
+  title="Política de Privacitat (RGPD) | CAT Centre Torroella"
+  description="Política de privacitat RGPD i LOPDGDD de CAT Centre: cites online, tractament de dades de salut, portal privat d'exercicis, conservació i drets AEPD."
+  canonicalPath="/politica-privacitat/"
   homePrefix="/"
+  bookingHref="/#cita"
   includeFaqSchema={false}
+  logoAlwaysGlass={true}
 >
   <section class="bg-canvas pt-32 pb-20">
     <div class="mx-auto max-w-3xl px-5 sm:px-6 space-y-6">
-      <h1 class="font-display text-4xl font-extrabold text-navy">Política de Privacitat</h1>
-      <div class="cat-card p-7 space-y-5 text-sm leading-relaxed text-ink">
+      <div class="space-y-2">
+        <span class="cat-eyebrow-pill">RGPD (UE 2016/679) · LOPDGDD 3/2018</span>
+        <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-navy">Política de Privacitat</h1>
+      </div>
+
+      <div class="rounded-[28px] border border-border-subtle bg-surface p-6 sm:p-9 space-y-6 text-sm leading-relaxed text-ink shadow-xs">
         <div>
-          <h2 class="font-display text-lg font-bold text-navy">1. Responsable del tractament</h2>
+          <h2 class="font-display text-lg font-extrabold text-navy">1. Responsable del tractament</h2>
           <p class="mt-2">
-            {BUSINESS.legalName} (NIF {BUSINESS.nif}), titular de {BUSINESS.fullName}, domiciliat a {BUSINESS.address.street}, {BUSINESS.address.postalCode} {BUSINESS.address.town} ({BUSINESS.address.province}). Correu de contacte: {BUSINESS.email}.
+            <strong>{BUSINESS.legalName}</strong> (NIF {BUSINESS.nif}), titular de {BUSINESS.fullName}, amb domicili a {BUSINESS.address.street}, {BUSINESS.address.postalCode} {BUSINESS.address.town} ({BUSINESS.address.province}). Correu electrònic per a qüestions de privacitat:{" "}
+            <a href={`mailto:${BUSINESS.email}`} class="text-brand underline underline-offset-2">{BUSINESS.email}</a> · Telèfon: {BUSINESS.phoneLandlineDisplay} / {BUSINESS.phoneMobileDisplay}.
           </p>
         </div>
+
         <div>
-          <h2 class="font-display text-lg font-bold text-navy">2. Finalitat i base legal (RGPD Art. 6 i Art. 9)</h2>
+          <h2 class="font-display text-lg font-extrabold text-navy">2. Finalitats i bases jurídiques (RGPD Art. 6 i Art. 9)</h2>
+          <ul class="mt-2 space-y-3 list-disc pl-5">
+            <li>
+              <strong>Sol·licitud i gestió de cites online:</strong> Tractem nom, telèfon, correu electrònic opcional, especialitat, data, hora seleccionada i motiu breu de consulta per gestionar i confirmar la visita i bloquejar automàticament l'hora escollida. <em>Base legal:</em> consentiment exprés (Art. 6.1.a) i mesures precontractuals (Art. 6.1.b).
+            </li>
+            <li>
+              <strong>Àrea Privada de Pacients (portal d'exercicis 7 zones × 5 nivells):</strong> Tractem credencials assignades pel centre, zones corporals habilitades, vigència de 2 mesos i estat d'accés per oferir vídeos i PDFs personalitzats de seguiment terapèutic. <em>Base legal:</em> consentiment explícit i assistència sanitària (Art. 9.2.a i Art. 9.2.h).
+            </li>
+            <li>
+              <strong>Gestió interna de professionals i administració clínica:</strong> Control d'agendes, altes, baixes, renovacions i facturació o estat de pagament de les subscripcions actives.
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">3. Terminis de conservació</h2>
           <p class="mt-2">
-            Les dades del formulari de contacte s'utilitzen únicament per gestionar sol·licituds de cita. Les dades del portal privat d'exercicis (identificador d'usuari, pautes assignades i estat de vigència) es tracten exclusivament amb el consentiment del pacient per al seu seguiment terapèutic.
+            Les sol·licituds de cita web es conserven durant el temps necessari per atendre i confirmar la visita i, en tot cas, fins que la persona interessada sol·liciti la supressió. L'accés digital al portal d'exercicis té una vigència estàndard de <strong>2 mesos</strong> renovables per l'administració del centre. La documentació clínica assistencial es conserva d'acord amb els terminis legals vigents (Llei 21/2000 de Catalunya i Llei 41/2002 estatal).
           </p>
         </div>
+
         <div>
-          <h2 class="font-display text-lg font-bold text-navy">3. Seguretat i aïllament de dades</h2>
+          <h2 class="font-display text-lg font-extrabold text-navy">4. Destinataris, encarregats i ubicació europea</h2>
           <p class="mt-2">
-            El portal aplica autenticació xifrada, polítiques d'aïllament per fila (Row Level Security) a la base de dades i enllaços temporals signats per a tots els documents PDF privats. Cap pacient no pot accedir a les dades ni pautes d'un altre usuari.
+            No venem ni cedim dades personals a tercers amb finalitats comercials. La infraestructura tècnica de base de dades i autenticació del portal opera amb <strong>Supabase</strong> allotjat a la <strong>Unió Europea (regió EU-West París, França)</strong>, sota contracte d'encàrrec de tractament conforme a l'article 28 del RGPD, amb xifrat TLS en trànsit, emmagatzematge privat de PDFs amb enllaços signats temporals i polítiques d'aïllament per fila (<em>Row Level Security</em>) perquè cap pacient pugui accedir mai a dades d'un altre usuari.
           </p>
         </div>
+
         <div>
-          <h2 class="font-display text-lg font-bold text-navy">4. Drets de les persones usuàries</h2>
+          <h2 class="font-display text-lg font-extrabold text-navy">5. Drets de les persones interessades i reclamació AEPD</h2>
           <p class="mt-2">
-            Pots exercir els drets d'accés, rectificació, supressió, oposició, limitació i portabilitat escrivint a {BUSINESS.email}.
+            Pots exercir en qualsevol moment els drets d'<strong>accés, rectificació, supressió, oposició, limitació del tractament, portabilitat i retirada del consentiment</strong> enviant un correu a{" "}
+            <a href={`mailto:${BUSINESS.email}`} class="text-brand underline underline-offset-2">{BUSINESS.email}</a> indicant el dret que vols exercir. Si consideres que els teus drets no s'han atès adequadament, pots presentar una reclamació davant l'<strong>Agència Espanyola de Protecció de Dades (AEPD)</strong> a{" "}
+            <a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer" class="text-brand underline underline-offset-2">www.aepd.es</a>.
           </p>
+        </div>
+
+        <div class="flex flex-wrap gap-3 border-t border-border-subtle pt-5 text-xs font-bold">
+          <a href="/avis-legal/" class="rounded-full border border-border-subtle bg-canvas px-4 py-2 text-navy hover:border-brand hover:text-brand">
+            Avís Legal
+          </a>
+          <a href="/politica-cookies/" class="rounded-full border border-border-subtle bg-canvas px-4 py-2 text-navy hover:border-brand hover:text-brand">
+            Política de Cookies
+          </a>
+          <button
+            type="button"
+            data-open-cookies
+            class="rounded-full bg-brand px-4 py-2 text-surface hover:bg-brand-hover cursor-pointer"
+          >
+            Configurar cookies
+          </button>
         </div>
       </div>
     </div>

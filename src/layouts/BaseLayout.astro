@@ -3,6 +3,7 @@ import "@/styles/globals.css";
 import SeoHead from "@/components/seo/SeoHead.astro";
 import { Navbar } from "@/components/sections/Navbar";
 import { Footer } from "@/components/sections/Footer";
+import { CookieConsentManager } from "@/components/legal/CookieConsentManager";
 import type { Dictionary, Locale } from "@/i18n";
 
 interface Props {
@@ -15,9 +16,11 @@ interface Props {
   includeFaqSchema?: boolean;
   extraSchema?: Record<string, unknown>[];
   homePrefix?: string;
+  bookingHref?: string;
   noindex?: boolean;
   hidePublicChrome?: boolean;
   preloadHero?: boolean;
+  logoAlwaysGlass?: boolean;
 }
 
 const {
@@ -30,9 +33,11 @@ const {
   includeFaqSchema = true,
   extraSchema = [],
   homePrefix = "",
+  bookingHref = "#cita",
   noindex = false,
   hidePublicChrome = false,
   preloadHero = false,
+  logoAlwaysGlass = false,
 } = Astro.props;
 ---
 
@@ -55,19 +60,27 @@ const {
   <body class="bg-canvas text-ink antialiased">
     <a
       href="#main-content"
-      class="visually-hidden fixed top-3 left-3 z-50 rounded-full bg-brand px-4 py-2 font-bold text-white shadow-md"
+      class="visually-hidden fixed top-3 left-3 z-50 rounded-full bg-brand px-4 py-2 font-bold text-surface shadow-md"
     >
       {dict.nav.skipToContent}
     </a>
 
     {!hidePublicChrome && (
-      <Navbar client:idle dict={dict} locale={locale} homePrefix={homePrefix} />
+      <Navbar
+        client:idle
+        dict={dict}
+        locale={locale}
+        homePrefix={homePrefix}
+        bookingHref={bookingHref}
+        logoAlwaysGlass={logoAlwaysGlass}
+      />
     )}
 
     <main id="main-content">
       <slot />
     </main>
 
-    {!hidePublicChrome && <Footer dict={dict} locale={locale} />}
+    {!hidePublicChrome && <Footer dict={dict} locale={locale} bookingHref={bookingHref} />}
+    {!hidePublicChrome && <CookieConsentManager client:idle locale={locale} />}
   </body>
 </html>

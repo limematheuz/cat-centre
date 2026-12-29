@@ -19,6 +19,7 @@ const getEnv = (key) => process.env[key] ?? envFromFile[key] ?? "";
 
 const url = getEnv("PUBLIC_SUPABASE_URL");
 const anonKey = getEnv("PUBLIC_SUPABASE_ANON_KEY");
+const adminEmail = getEnv("DEMO_ADMIN_EMAIL") || "cat.centre.cat@gmail.com";
 const adminPass = getEnv("DEMO_ADMIN_PASSWORD");
 const workerPass = getEnv("DEMO_WORKER_PASSWORD");
 const activePatPass = getEnv("DEMO_PATIENT_ACTIVE_PASSWORD");
@@ -68,7 +69,7 @@ startxref
 async function run() {
   const admin = makeClient();
   const { data: admAuth, error: admErr } = await admin.auth.signInWithPassword({
-    email: "admin-cat@pacients.catcentre.local",
+    email: adminEmail,
     password: adminPass,
   });
   assert(!admErr && admAuth.session, "Admin signs in");

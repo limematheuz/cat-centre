@@ -6,7 +6,7 @@ export const en: Dictionary = {
     description:
       "Physiotherapy and osteopathy clinic in Torroella de Montgrí with 20+ years of experience. RPG, PNIE, acupuncture, podiatry, and private exercise portal.",
     keywords:
-      "physiotherapy Torroella de Montgrí, osteopathy Costa Brava, RPG, PNIE, hypopressives, acupuncture, podiatry, CAT Centre",
+      "physiotherapy Torroella de Montgrí, osteopathy Costa Brava, myofascial osteopathy, Winback diathermy, lymphatic drainage, RPG, PNIE, hypopressive exercises, acupuncture, podiatry, personal trainer, L'Estartit, Baix Empordà, Pere Pallejà, CAT Centre",
   },
   nav: {
     skipToContent: "Skip to main content",
@@ -165,7 +165,7 @@ export const en: Dictionary = {
     therapyLabel: "Which specialty are you looking for?",
     dateLabel: "Preferred date",
     slotLabel: "Preferred time window",
-    slots: ["Morning (09:00 – 13:00)", "Midday (13:00 – 16:00)", "Afternoon (16:00 – 19:00)", "Saturday morning (10:00 – 14:00)"],
+    slots: ["Flexible (09:00 – 19:00)", "Morning (09:00 – 14:00)", "Afternoon (14:00 – 19:00)", "Saturday (10:00 – 14:00)"],
     nameLabel: "Full name *",
     phoneLabel: "Phone *",
     emailLabel: "Email (optional)",

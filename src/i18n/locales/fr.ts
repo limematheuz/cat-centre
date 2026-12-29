@@ -6,7 +6,7 @@ export const fr: Dictionary = {
     description:
       "Centre de kinésithérapie et ostéopathie à Torroella de Montgrí avec plus de 20 ans d'expérience. RPG, PNIE, acupuncture, podologie et portail d'exercices.",
     keywords:
-      "kinésithérapie Torroella de Montgrí, ostéopathie Costa Brava, RPG, PNIE, hypopressifs, acupuncture, podologie, CAT Centre",
+      "kinésithérapie Torroella de Montgrí, ostéopathie Costa Brava, ostéopathie myofasciale, diathermie Winback, drainage lymphatique, RPG, PNIE, abdominaux hypopressifs, acupuncture, podologie, coach personnel, L'Estartit, Baix Empordà, Pere Pallejà, CAT Centre",
   },
   nav: {
     skipToContent: "Aller au contenu principal",
@@ -165,7 +165,7 @@ export const fr: Dictionary = {
     therapyLabel: "Quelle spécialité recherchez-vous ?",
     dateLabel: "Date souhaitée",
     slotLabel: "Créneau préféré",
-    slots: ["Matin (09:00 – 13:00)", "Midi (13:00 – 16:00)", "Après-midi (16:00 – 19:00)", "Samedi matin (10:00 – 14:00)"],
+    slots: ["Flexible (09:00 – 19:00)", "Matin (09:00 – 14:00)", "Après-midi (14:00 – 19:00)", "Samedi (10:00 – 14:00)"],
     nameLabel: "Nom complet *",
     phoneLabel: "Téléphone *",
     emailLabel: "E-mail (optionnel)",

@@ -1,0 +1,150 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { BUSINESS } from "@/data/business";
+import { getDictionary } from "@/i18n";
+
+const dict = getDictionary("ca");
+---
+
+<BaseLayout
+  dict={dict}
+  locale="ca"
+  title="Política de Cookies (AEPD) | CAT Centre Torroella"
+  description="Política de cookies i emmagatzematge local de CAT Centre conforme a la Guia AEPD 2024 i LSSI-CE Art. 22.2. Inventari tècnic i configuració instantània."
+  canonicalPath="/politica-cookies/"
+  homePrefix="/"
+  bookingHref="/#cita"
+  includeFaqSchema={false}
+  logoAlwaysGlass={true}
+>
+  <section class="bg-canvas pt-32 pb-20">
+    <div class="mx-auto max-w-3xl px-5 sm:px-6 space-y-6">
+      <div class="space-y-2">
+        <span class="cat-eyebrow-pill">LSSI-CE Art. 22.2 · Guia AEPD 2024</span>
+        <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-navy">Política de Cookies</h1>
+      </div>
+
+      <div class="rounded-[28px] border border-border-subtle bg-surface p-6 sm:p-9 space-y-6 text-sm leading-relaxed text-ink shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl border border-brand/25 bg-brand-sky/45 p-5">
+          <div>
+            <h2 class="font-display text-base font-extrabold text-navy">Gestiona les teves preferències ara</h2>
+            <p class="mt-0.5 text-xs text-muted">
+              Pots acceptar, rebutjar o personalitzar cada categoria en qualsevol moment.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-open-cookies
+            class="shrink-0 rounded-full bg-brand px-5 py-2.5 font-display text-xs sm:text-sm font-bold text-surface shadow-sm hover:bg-brand-hover cursor-pointer"
+          >
+            Obrir panell de cookies
+          </button>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">1. Què són les cookies i l'emmagatzematge local?</h2>
+          <p class="mt-2">
+            Les cookies i claus d'emmagatzematge local (<code>localStorage</code>) són petits fitxers que el navegador desa per garantir el funcionament tècnic del lloc web, mantenir la sessió privada segura i recordar la teva decisió de privacitat.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">2. Tipus de cookies i bloqueig previ</h2>
+          <p class="mt-2">
+            {BUSINESS.fullName} aplica un model de privacitat per defecte: les categories <strong>no tècniques</strong> (Preferències, Analítica i Contingut extern interactiu) romanen <strong>desactivades i bloquejades</strong> fins que ho autoritzes expressament mitjançant el panell de configuració. Les fonts tipogràfiques s'autoallotgen localment per evitar connexions automàtiques innecessàries a tercers.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">3. Inventari detallat de cookies i claus</h2>
+          <div class="mt-3 overflow-x-auto rounded-2xl border border-border-subtle">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-surface-alt text-navy">
+                <tr>
+                  <th class="px-3.5 py-2.5 font-accent font-bold">Nom</th>
+                  <th class="px-3.5 py-2.5 font-accent font-bold">Categoria</th>
+                  <th class="px-3.5 py-2.5 font-accent font-bold">Proveïdor</th>
+                  <th class="px-3.5 py-2.5 font-accent font-bold">Finalitat</th>
+                  <th class="px-3.5 py-2.5 font-accent font-bold whitespace-nowrap">Durada</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-subtle text-muted">
+                <tr>
+                  <td class="px-3.5 py-2.5 font-mono text-[11px] font-semibold text-navy">cat_cookie_consent_v1</td>
+                  <td class="px-3.5 py-2.5">Tècnica</td>
+                  <td class="px-3.5 py-2.5">CAT Centre</td>
+                  <td class="px-3.5 py-2.5">Registra la data, versió i categories del teu consentiment RGPD.</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">12 mesos</td>
+                </tr>
+                <tr>
+                  <td class="px-3.5 py-2.5 font-mono text-[11px] font-semibold text-navy">cat_consent</td>
+                  <td class="px-3.5 py-2.5">Tècnica</td>
+                  <td class="px-3.5 py-2.5">CAT Centre</td>
+                  <td class="px-3.5 py-2.5">Indicador tècnic de consentiment (<code>all / custom / essential</code>).</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">12 mesos</td>
+                </tr>
+                <tr>
+                  <td class="px-3.5 py-2.5 font-mono text-[11px] font-semibold text-navy">sb-*-auth-token</td>
+                  <td class="px-3.5 py-2.5">Tècnica</td>
+                  <td class="px-3.5 py-2.5">Supabase (UE París)</td>
+                  <td class="px-3.5 py-2.5">Sessió xifrada exclusiva quan inicies sessió a <code>/portal/</code> o <code>/admin/</code>.</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">Sessió</td>
+                </tr>
+                <tr>
+                  <td class="px-3.5 py-2.5 font-mono text-[11px] font-semibold text-navy">cat_reviews_daily_v2</td>
+                  <td class="px-3.5 py-2.5">Tècnica</td>
+                  <td class="px-3.5 py-2.5">CAT Centre</td>
+                  <td class="px-3.5 py-2.5">Memòria cau diària (1 cop/dia) de les ressenyes verificades.</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">24 hores</td>
+                </tr>
+                <tr>
+                  <td class="px-3.5 py-2.5 font-mono text-[11px] font-semibold text-navy">cat_ui_locale</td>
+                  <td class="px-3.5 py-2.5">Preferències</td>
+                  <td class="px-3.5 py-2.5">CAT Centre</td>
+                  <td class="px-3.5 py-2.5">Recorda la selecció d'idioma (opcional).</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">6 mesos</td>
+                </tr>
+                <tr>
+                  <td class="px-3.5 py-2.5 font-mono text-[11px] font-semibold text-navy">_ga / _ga_*</td>
+                  <td class="px-3.5 py-2.5">Analítica</td>
+                  <td class="px-3.5 py-2.5">Opcional</td>
+                  <td class="px-3.5 py-2.5">Mesura anònima d'audiència. Bloquejada mentre no s'activi.</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">Fins a 13 mesos</td>
+                </tr>
+                <tr>
+                  <td class="px-3.5 py-2.5 font-mono text-[11px] font-semibold text-navy">matterport / youtube / maps</td>
+                  <td class="px-3.5 py-2.5">Multimèdia extern</td>
+                  <td class="px-3.5 py-2.5">Tercers</td>
+                  <td class="px-3.5 py-2.5">Tour Virtual 360°, vídeos incrustats i mapes interactius sota demanda.</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">Segons proveïdor</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">4. Com eliminar o bloquejar cookies des del navegador</h2>
+          <p class="mt-2">
+            A més del nostre panell de control, pots configurar o esborrar les cookies directament des del teu navegador:
+          </p>
+          <ul class="mt-2 space-y-1.5 list-disc pl-5 text-muted">
+            <li><strong>Google Chrome:</strong> Configuració → Privadesa i seguretat → Cookies i altres dades del lloc.</li>
+            <li><strong>Apple Safari:</strong> Configuració → Privadesa → Gestionar dades del lloc web.</li>
+            <li><strong>Mozilla Firefox:</strong> Ajustos → Privadesa i seguretat → Cookies i dades del lloc.</li>
+            <li><strong>Microsoft Edge:</strong> Configuració → Cookies i permisos del lloc.</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-wrap gap-3 border-t border-border-subtle pt-5 text-xs font-bold">
+          <a href="/avis-legal/" class="rounded-full border border-border-subtle bg-canvas px-4 py-2 text-navy hover:border-brand hover:text-brand">
+            Avís Legal
+          </a>
+          <a href="/politica-privacitat/" class="rounded-full border border-border-subtle bg-canvas px-4 py-2 text-navy hover:border-brand hover:text-brand">
+            Política de Privacitat
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

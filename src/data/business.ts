@@ -11,8 +11,8 @@ export const BUSINESS = {
     province: "Girona",
     country: "ES",
     countryLabel: "Espanya",
-    lat: 42.0416,
-    lng: 3.1258,
+    lat: 42.0424041,
+    lng: 3.1237597,
   },
   phoneMobile: "+34 638 47 32 39",
   phoneMobileDisplay: "638 47 32 39",
@@ -23,8 +23,15 @@ export const BUSINESS = {
   phoneLandlineHref: "tel:+34972757063",
   email: "cat.centre.cat@gmail.com",
   virtualTourUrl: "https://ths.li/ztrs54E",
+  googlePlaceId: "ChIJ91U6aSRYuhIRAescdUPbnho",
   googleMapsUrl:
-    "https://www.google.com/maps/search/?api=1&query=CAT+Centre+Assistencia+Terapeutica+Carrer+del+Roser+18+Torroella+de+Montgri",
+    "https://www.google.com/maps/place/?q=place_id:ChIJ91U6aSRYuhIRAescdUPbnho",
+  googleWriteReviewUrl:
+    "https://search.google.com/local/writereview?placeid=ChIJ91U6aSRYuhIRAescdUPbnho",
+  googleRating: {
+    value: 5.0,
+    count: 118,
+  },
   schedule: {
     weekdays: "09:00 – 19:00",
     saturday: "10:00 – 14:00",

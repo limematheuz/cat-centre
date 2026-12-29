@@ -1,4 +1,4 @@
-import { Users, ClockAlert, CreditCard, Dumbbell, UserCheck, ArrowRight } from "lucide-react";
+import { Users, ClockAlert, CreditCard, Dumbbell, UserCheck, CalendarClock, ArrowRight } from "lucide-react";
 import { getRemainingDays, isExpired, formatShortDate } from "@/lib/auth-identifier";
 import type { BodyZone, ExerciseItem, PatientOverviewRow } from "@/lib/types";
 
@@ -7,10 +7,11 @@ interface Props {
   workers: PatientOverviewRow[];
   zones: BodyZone[];
   exercises: ExerciseItem[];
+  pendingAppointments?: number;
   onNavigate: (tab: string) => void;
 }
 
-export function OverviewPanel({ patients, workers, zones, exercises, onNavigate }: Props) {
+export function OverviewPanel({ patients, workers, zones, exercises, pendingAppointments = 0, onNavigate }: Props) {
   const activePatients = patients.filter((p) => p.is_active && !isExpired(p.expires_at));
   const expiredOrSoon = patients.filter((p) => {
     if (!p.is_active) return false;
@@ -90,6 +91,16 @@ export function OverviewPanel({ patients, workers, zones, exercises, onNavigate 
         <div className="cat-card p-6 space-y-4">
           <h3 className="font-display text-lg font-bold text-navy">Acciones rápidas</h3>
           <div className="grid gap-3">
+            <button type="button" onClick={() => onNavigate("appointments")} className="flex items-center justify-between rounded-2xl border border-brand/35 bg-brand-sky/40 p-4 text-left hover:bg-brand-sky cursor-pointer">
+              <div>
+                <p className="font-bold text-navy text-sm inline-flex items-center gap-2">
+                  <CalendarClock className="h-4 w-4 text-brand" aria-hidden="true" />
+                  Agenda de citas web ({pendingAppointments} pendientes)
+                </p>
+                <p className="text-xs text-muted">Confirmar, cancelar (libera hora) o bloquear franjas</p>
+              </div>
+              <ArrowRight className="h-4 w-4 text-brand" aria-hidden="true" />
+            </button>
             <button type="button" onClick={() => onNavigate("patients")} className="flex items-center justify-between rounded-2xl border border-border-subtle p-4 text-left hover:bg-brand-sky/50 cursor-pointer">
               <div>
                 <p className="font-bold text-navy text-sm">Gestionar pacientes y contraseñas</p>

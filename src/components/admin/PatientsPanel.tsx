@@ -280,6 +280,18 @@ export function PatientsPanel({ patients, zones, exercises, onRefresh, onShowCre
                         <p className="font-display font-bold text-navy">{p.full_name}</p>
                         <p className="text-xs font-mono text-brand">{p.login_code}</p>
                         {p.phone && <p className="text-[11px] text-muted tabular-nums">{p.phone}</p>}
+                        {p.privacy_accepted_at ? (
+                          <span
+                            className="mt-1 inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[10px] font-bold text-ok"
+                            title={`RGPD v${p.privacy_version ?? "1.0"} · ${new Date(p.privacy_accepted_at).toLocaleString("es-ES")}`}
+                          >
+                            RGPD ✓ {formatShortDate(p.privacy_accepted_at, "es")}
+                          </span>
+                        ) : (
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-stone px-2 py-0.5 text-[10px] font-semibold text-muted">
+                            RGPD pendiente (1r login)
+                          </span>
+                        )}
                       </th>
                       <td data-label="Antigüedad">
                         <p className="font-bold text-navy text-xs tabular-nums">

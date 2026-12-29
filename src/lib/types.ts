@@ -59,6 +59,8 @@ export interface UserProfile {
   access_starts_at: string;
   expires_at: string | null;
   last_password_reset_at: string;
+  privacy_accepted_at?: string | null;
+  privacy_version?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -90,11 +92,46 @@ export interface PatientOverviewRow extends UserProfile {
 
 export interface ReviewItem {
   id: string;
+  external_id?: string | null;
   author_name: string;
+  author_avatar_url?: string | null;
   therapy_tag: string;
   rating: number;
   quote: string;
   source: "google" | "web";
   status: "pending" | "approved" | "rejected";
+  published_at?: string | null;
+  google_maps_uri?: string | null;
   created_at: string;
+}
+
+export interface GoogleReviewsMeta {
+  id: string;
+  place_id: string | null;
+  rating: number;
+  user_rating_count: number;
+  google_maps_uri: string | null;
+  last_synced_at: string | null;
+}
+
+export type AppointmentStatus = "pending" | "confirmed" | "cancelled" | "completed";
+
+export interface AppointmentRow {
+  id: string;
+  appointment_date: string;
+  appointment_time: string;
+  therapy_slug: string;
+  therapy_title: string;
+  patient_name: string;
+  patient_phone: string;
+  patient_email: string | null;
+  notes: string;
+  locale: "ca" | "es" | "en" | "fr";
+  status: AppointmentStatus;
+  staff_notes: string;
+  handled_by: string | null;
+  privacy_accepted_at?: string;
+  privacy_version?: string;
+  created_at: string;
+  updated_at: string;
 }

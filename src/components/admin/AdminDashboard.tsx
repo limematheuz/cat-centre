@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
+  CalendarClock,
   Users,
   UserCheck,
   Dumbbell,
@@ -16,8 +17,10 @@ import {
 import { authRepository } from "@/repositories/auth.repository";
 import { adminUsersRepository } from "@/repositories/admin-users.repository";
 import { adminExercisesRepository } from "@/repositories/admin-exercises.repository";
+import { appointmentRepository } from "@/repositories/appointment.repository";
 import type { BodyZone, ExerciseItem, PatientOverviewRow, UserProfile } from "@/lib/types";
 import { OverviewPanel } from "./OverviewPanel";
+import { AppointmentsPanel } from "./AppointmentsPanel";
 import { PatientsPanel } from "./PatientsPanel";
 import { WorkersPanel } from "./WorkersPanel";
 import { ExercisesPanel } from "./ExercisesPanel";
@@ -25,10 +28,11 @@ import { ReviewsPanel } from "./ReviewsPanel";
 import { ProfilePanel } from "./ProfilePanel";
 import { CredentialsDialog, type IssuedCredentials } from "./CredentialsDialog";
 
-type AdminTab = "overview" | "patients" | "workers" | "exercises" | "reviews" | "profile";
+type AdminTab = "overview" | "appointments" | "patients" | "workers" | "exercises" | "reviews" | "profile";
 
 const NAV_ITEMS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Resumen", icon: LayoutDashboard },
+  { id: "appointments", label: "Citas / Agenda", icon: CalendarClock },
   { id: "patients", label: "Pacientes", icon: Users },
   { id: "workers", label: "Trabajadores", icon: UserCheck },
   { id: "exercises", label: "Ejercicios (7×5)", icon: Dumbbell },
@@ -52,6 +56,7 @@ export function AdminDashboard() {
   const [allUsers, setAllUsers] = useState<PatientOverviewRow[]>([]);
   const [zones, setZones] = useState<BodyZone[]>([]);
   const [exercises, setExercises] = useState<ExerciseItem[]>([]);
+  const [pendingAppointments, setPendingAppointments] = useState(0);
   const [issuedCreds, setIssuedCreds] = useState<IssuedCredentials | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -69,13 +74,15 @@ export function AdminDashboard() {
   async function refreshAll() {
     setLoadError(null);
     try {
-      const [usersData, exData] = await Promise.all([
+      const [usersData, exData, apptsData] = await Promise.all([
         adminUsersRepository.listAllUsers(),
         adminExercisesRepository.listZonesAndExercises(),
+        appointmentRepository.listStaffAppointments().catch(() => []),
       ]);
       setAllUsers(usersData);
       setZones(exData.zones);
       setExercises(exData.exercises);
+      setPendingAppointments(apptsData.filter((a) => a.status === "pending").length);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Error cargando datos.");
     }
@@ -136,14 +143,14 @@ export function AdminDashboard() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="adm-user" className="cat-label">Usuario administrador</label>
+              <label htmlFor="adm-user" className="cat-label">Correo o usuario administrador</label>
               <input
                 id="adm-user"
                 name="username"
                 autoComplete="username"
                 spellCheck={false}
                 required
-                placeholder="admin-cat"
+                placeholder="cat.centre.cat@gmail.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 className="cat-input"
@@ -232,7 +239,12 @@ export function AdminDashboard() {
                 }`}
               >
                 <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-                {item.label}
+                <span className="flex-1 text-left">{item.label}</span>
+                {item.id === "appointments" && pendingAppointments > 0 && (
+                  <span className="rounded-full bg-amber px-2 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
+                    {pendingAppointments}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -324,7 +336,15 @@ export function AdminDashboard() {
               workers={workers}
               zones={zones}
               exercises={exercises}
+              pendingAppointments={pendingAppointments}
               onNavigate={(t) => changeTab(t as AdminTab)}
+            />
+          )}
+          {activeTab === "appointments" && (
+            <AppointmentsPanel
+              canDelete={true}
+              currentUserId={profile.id}
+              onCountChange={setPendingAppointments}
             />
           )}
           {activeTab === "patients" && (

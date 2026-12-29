@@ -49,6 +49,8 @@ create table if not exists public.profiles (
   access_starts_at timestamptz not null default now(),
   expires_at timestamptz,
   last_password_reset_at timestamptz not null default now(),
+  privacy_accepted_at timestamptz,
+  privacy_version text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -590,3 +592,162 @@ create policy "Admin delete exercise pdfs"
     bucket_id = 'cat-exercise-pdfs'
     and (select private.is_admin())
   );
+
+-- -----------------------------------------------------------------------------
+-- 18. Live Google Reviews Sync Metadata & Realtime
+-- -----------------------------------------------------------------------------
+alter table public.reviews
+  add column if not exists external_id text unique,
+  add column if not exists author_avatar_url text,
+  add column if not exists published_at timestamptz,
+  add column if not exists google_maps_uri text;
+
+create table if not exists public.google_reviews_meta (
+  id text primary key default 'cat-centre',
+  place_id text,
+  rating numeric(2,1) not null default 5.0,
+  user_rating_count int not null default 6,
+  google_maps_uri text,
+  last_synced_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.google_reviews_meta enable row level security;
+grant select on table public.google_reviews_meta to anon, authenticated;
+
+create policy "Anon read google reviews meta"
+  on public.google_reviews_meta for select to anon using (true);
+
+create policy "Authenticated read google reviews meta"
+  on public.google_reviews_meta for select to authenticated using (true);
+
+insert into public.google_reviews_meta (id, rating, user_rating_count)
+values ('cat-centre', 5.0, 6)
+on conflict (id) do nothing;
+
+alter policy "Anon submit pending web review"
+  on public.reviews
+  with check (
+    source = 'web'
+    and status in ('pending', 'approved')
+    and char_length(author_name) between 2 and 80
+    and char_length(quote) between 5 and 800
+  );
+
+alter policy "Authenticated insert review"
+  on public.reviews
+  with check (
+    (source = 'web' and status in ('pending', 'approved'))
+    or (select private.is_admin())
+  );
+
+alter publication supabase_realtime add table public.reviews;
+
+
+-- -----------------------------------------------------------------------------
+-- 19. Automated Slot-Locking Appointments (Web + Admin + Workers)
+-- -----------------------------------------------------------------------------
+create table if not exists public.appointments (
+  id uuid primary key default gen_random_uuid(),
+  appointment_date date not null,
+  appointment_time text not null check (appointment_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  therapy_slug text not null default 'fisioterapia',
+  therapy_title text not null,
+  patient_name text not null check (char_length(patient_name) between 2 and 120),
+  patient_phone text not null check (char_length(patient_phone) between 6 and 40),
+  patient_email text,
+  notes text not null default '',
+  locale text not null default 'ca' check (locale in ('ca', 'es', 'en', 'fr')),
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'cancelled', 'completed')),
+  staff_notes text not null default '',
+  handled_by uuid references public.profiles(id) on delete set null,
+  privacy_accepted_at timestamptz not null default now(),
+  privacy_version text not null default '1.0',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists appointments_active_slot_uidx
+  on public.appointments (appointment_date, appointment_time)
+  where status in ('pending', 'confirmed');
+
+create index if not exists appointments_date_status_idx
+  on public.appointments (appointment_date, status);
+
+create index if not exists appointments_handled_by_idx
+  on public.appointments (handled_by);
+
+create trigger trg_appointments_updated_at
+  before update on public.appointments
+  for each row execute function private.set_updated_at();
+
+alter table public.appointments enable row level security;
+
+grant select, insert, update, delete on table public.appointments to authenticated;
+
+create policy "Staff select appointments"
+  on public.appointments for select to authenticated
+  using ((select private.is_active_staff()));
+
+create policy "Staff insert appointments"
+  on public.appointments for insert to authenticated
+  with check ((select private.is_active_staff()));
+
+create policy "Staff update appointments"
+  on public.appointments for update to authenticated
+  using ((select private.is_active_staff()))
+  with check ((select private.is_active_staff()));
+
+create policy "Admin delete appointments"
+  on public.appointments for delete to authenticated
+  using ((select private.is_admin()));
+
+create or replace function public.get_booked_slots(target_date date)
+returns table (appointment_time text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select a.appointment_time
+  from public.appointments a
+  where a.appointment_date = target_date
+    and a.status in ('pending', 'confirmed')
+  order by a.appointment_time asc;
+$$;
+
+grant execute on function public.get_booked_slots(date) to anon, authenticated;
+
+-- First-login RGPD acceptance proof RPC for authenticated portal users
+create or replace function public.accept_portal_privacy(policy_version text default '1.0')
+returns timestamptz
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_ts timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  update public.profiles
+  set
+    privacy_accepted_at = coalesce(privacy_accepted_at, now()),
+    privacy_version = coalesce(nullif(trim(policy_version), ''), '1.0'),
+    updated_at = now()
+  where id = v_uid
+    and is_active = true
+  returning privacy_accepted_at into v_ts;
+
+  if v_ts is null then
+    raise exception 'Active profile not found';
+  end if;
+
+  return v_ts;
+end;
+$$;
+
+grant execute on function public.accept_portal_privacy(text) to authenticated;

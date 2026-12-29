@@ -58,10 +58,10 @@ export function InteractivePortalPreview({ dict, locale }: Props) {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <a
                 href={`/portal/?lang=${locale}`}
-                className="group inline-flex items-center gap-3 rounded-full bg-brand pl-6 pr-2 py-2 font-display text-sm font-bold text-white shadow-lg hover:bg-brand-hover transition-all"
+                className="group inline-flex items-center gap-3 rounded-full bg-brand pl-6 pr-2 py-2 font-display text-sm font-bold text-surface shadow-lg hover:bg-brand-hover transition-all"
               >
                 <span>{dict.digitalPortal.cta}</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-navy text-white transition-transform group-hover:rotate-45">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-brand transition-transform group-hover:rotate-45">
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </a>

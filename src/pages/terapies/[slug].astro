@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { ArrowLeft, CheckCircle2, ArrowRight, Calendar } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CheckCircle2, Calendar } from "lucide-react";
 import { THERAPIES, type TherapyItem } from "@/data/therapies";
 import { BUSINESS } from "@/data/business";
+import { BookingOverlapSection } from "@/components/sections/BookingOverlapSection";
 import { getDictionary } from "@/i18n";
 
 export function getStaticPaths() {
@@ -23,6 +24,7 @@ const others = THERAPIES.filter((t) => t.slug !== therapy.slug).slice(0, 3);
 
 const pageTitle = `${therapy.title.ca} a Torroella de Montgrí | CAT Centre`;
 const pageDescription = `${therapy.summary.ca} Més de 20 anys d'experiència al CAT Centre, Torroella de Montgrí.`;
+const prefillNote = `Hola, voldria demanar cita per a una sessió de ${therapy.title.ca} (valoració inicial i tractament).`;
 
 const extraSchema = [
   {
@@ -47,99 +49,147 @@ const extraSchema = [
   title={pageTitle}
   description={pageDescription}
   homePrefix="/"
+  bookingHref="#cita"
   includeFaqSchema={false}
   extraSchema={extraSchema}
 >
-  <section class="bg-navy pt-32 pb-16 text-white">
-    <div class="mx-auto max-w-6xl px-5 sm:px-6">
-      <a href="/#terapies" class="inline-flex items-center gap-2 text-sm font-semibold text-[#89d6f8] hover:text-white">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+  <section class="cat-aurora-mesh relative overflow-hidden pt-32 pb-20 text-white">
+    <div aria-hidden="true" class="cat-aurora-orb-a pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full blur-2xl" />
+    <div aria-hidden="true" class="cat-aurora-orb-b pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full blur-2xl" />
+
+    <div class="relative z-10 mx-auto max-w-6xl px-5 sm:px-6">
+      <a href="/#terapies" class="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-1.5 text-xs font-bold text-[#D8EFEA] hover:bg-white/20 hover:text-white transition-colors">
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         {dict.therapyPage.backHome}
       </a>
 
-      <div class="mt-8 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+      <div class="mt-8 grid gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
         <div>
-          <span class="inline-flex rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#89d6f8]">
+          <span class="cat-eyebrow-dark">
             {therapy.shortTag.ca}
           </span>
-          <h1 class="mt-4 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
-            {therapy.title.ca}
+          <h1 class="mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
+            {therapy.seoHeading.ca}
           </h1>
-          <p class="mt-5 text-base leading-relaxed text-white/85 sm:text-lg">
+          <p class="mt-5 text-base leading-relaxed text-white/86 sm:text-lg">
             {therapy.longDescription.ca}
           </p>
+          {therapy.specialist && (
+            <div class="mt-6 inline-flex items-center gap-3 rounded-2xl border border-white/18 bg-white/10 p-2.5 pr-4 backdrop-blur-md">
+              {therapy.specialist.image && (
+                <img
+                  src={therapy.specialist.image}
+                  alt={therapy.specialist.name}
+                  width={48}
+                  height={48}
+                  className="h-12 w-12 rounded-xl object-cover object-top"
+                />
+              )}
+              <div>
+                <p class="font-display text-sm font-extrabold text-white">{therapy.specialist.name}</p>
+                <p class="text-xs text-white/75">{therapy.specialist.credential.ca}</p>
+              </div>
+            </div>
+          )}
           <div class="mt-8 flex flex-wrap gap-3">
-            <a href="/#cita" class="cat-btn-primary bg-brand-bright hover:bg-brand">
+            <a href="#cita" class="cat-btn-primary">
               <Calendar className="h-4 w-4" aria-hidden="true" />
               {dict.therapyPage.bookThis}
             </a>
-            <a href="/portal/" class="cat-btn-glass">
+            <a href="/portal/?lang=ca" class="cat-btn-glass">
               {dict.nav.patientArea}
             </a>
           </div>
         </div>
-        <div class="overflow-hidden rounded-3xl border border-white/15 bg-white/5">
+        <div class="overflow-hidden rounded-[32px] border border-white/18 bg-white/5 shadow-2xl">
           <img
             src={therapy.image}
             alt={`${therapy.title.ca} — CAT Centre Torroella de Montgrí`}
             width={800}
             height={560}
-            class="h-72 w-full object-cover sm:h-80"
+            class="h-72 w-full object-cover sm:h-84"
           />
         </div>
       </div>
     </div>
   </section>
 
-  <section class="bg-canvas py-16 sm:py-20">
-    <div class="mx-auto max-w-6xl px-5 sm:px-6 grid gap-8 lg:grid-cols-2">
-      <div class="cat-card p-7">
-        <h2 class="font-display text-2xl font-bold text-navy">
+  <section class="relative z-10 -mt-8 rounded-t-[40px] bg-canvas pt-14 pb-8">
+    <div class="mx-auto max-w-6xl px-5 sm:px-6 grid gap-6 lg:grid-cols-2">
+      <div class="rounded-[30px] border border-border-subtle bg-surface p-7 sm:p-8 shadow-sm">
+        <h2 class="font-display text-2xl font-extrabold text-navy">
           {dict.therapyPage.benefitsTitle}
         </h2>
-        <ul class="mt-5 space-y-3">
+        <ul class="mt-5 space-y-3.5">
           {therapy.benefits.ca.map((item) => (
-            <li class="flex items-start gap-3 text-sm text-ink">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-ok mt-0.5" aria-hidden="true" />
+            <li class="flex items-start gap-3 rounded-2xl bg-canvas p-3.5 text-sm text-ink">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-brand mt-0.5" aria-hidden="true" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div class="cat-card p-7">
-        <h2 class="font-display text-2xl font-bold text-navy">
+      <div class="rounded-[30px] border border-border-subtle bg-surface p-7 sm:p-8 shadow-sm">
+        <h2 class="font-display text-2xl font-extrabold text-navy">
           {dict.therapyPage.techniquesTitle}
         </h2>
         <div class="mt-5 flex flex-wrap gap-2.5">
           {therapy.techniques.ca.map((tech) => (
-            <span class="rounded-full border border-brand-sky-deep bg-brand-sky px-4 py-2 text-sm font-semibold text-navy">
+            <span class="rounded-full border border-brand-sky-deep bg-brand-sky px-4 py-2 font-accent text-sm font-bold text-navy">
               {tech}
             </span>
           ))}
         </div>
+        <p class="mt-6 rounded-2xl bg-canvas p-4 text-xs leading-relaxed text-muted">
+          Totes les sessions inclouen valoració individualitzada i, quan cal, pauta d'exercicis al portal privat CAT Centre amb vídeos i PDFs durant 2 mesos.
+        </p>
       </div>
     </div>
   </section>
 
-  <section class="bg-stone py-16">
+  {/* Pre-filled shadcn/ui Booking Form for this exact Therapy */}
+  <BookingOverlapSection
+    client:visible
+    dict={dict}
+    locale={locale}
+    defaultTherapySlug={therapy.slug}
+    prefillNote={prefillNote}
+    headingOverride={`Reserva la teva sessió de ${therapy.title.ca}`}
+    introOverride="Hem deixat l'especialitat i el motiu preregistrats perquè només hagis d'indicar el teu nom, telèfon i franja preferida."
+    compactTop={true}
+  />
+
+  <section class="bg-surface-alt/65 py-16">
     <div class="mx-auto max-w-6xl px-5 sm:px-6">
-      <h2 class="font-display text-2xl font-bold text-navy">
+      <h2 class="font-display text-2xl font-extrabold text-navy">
         {dict.therapyPage.otherTherapies}
       </h2>
       <div class="mt-6 grid gap-5 sm:grid-cols-3">
         {others.map((item) => (
           <a
             href={`/terapies/${item.slug}/`}
-            class="group flex flex-col rounded-3xl border border-border-subtle bg-surface p-6 hover:border-brand transition-colors"
+            className="group flex flex-col overflow-hidden rounded-[28px] border border-border-subtle bg-surface p-3 shadow-xs hover:border-brand hover:-translate-y-1 transition-all"
           >
-            <p class="text-xs font-bold text-brand">{item.shortTag.ca}</p>
-            <h3 class="mt-1 font-display text-lg font-bold text-navy">{item.title.ca}</h3>
-            <p class="mt-2 flex-1 text-sm text-muted">{item.summary.ca}</p>
-            <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-brand">
-              {dict.therapies.moreInfo}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
+            <div class="aspect-[16/10] w-full overflow-hidden rounded-[20px] bg-surface-alt">
+              <img
+                src={item.image}
+                alt={item.title.ca}
+                width={640}
+                height={400}
+                loading="lazy"
+                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </div>
+            <div class="flex flex-1 flex-col p-3.5">
+              <p class="font-accent text-[11px] font-bold uppercase tracking-wider text-brand">{item.shortTag.ca}</p>
+              <h3 class="mt-1 font-display text-lg font-extrabold text-navy group-hover:text-brand">{item.title.ca}</h3>
+              <p class="mt-1.5 flex-1 text-sm text-muted">{item.summary.ca}</p>
+              <span class="mt-4 inline-flex items-center gap-1 font-display text-xs font-bold text-navy group-hover:text-brand">
+                {dict.therapies.moreInfo}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </div>
           </a>
         ))}
       </div>

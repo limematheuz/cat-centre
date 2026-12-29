@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Check, X, Trash2, Star } from "lucide-react";
+import { Check, RefreshCw, Star, Trash2, X } from "lucide-react";
 import { reviewsRepository } from "@/repositories/reviews.repository";
 import type { ReviewItem } from "@/lib/types";
 
 export function ReviewsPanel() {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -20,6 +22,25 @@ export function ReviewsPanel() {
     load();
   }, []);
 
+  async function handleGoogleSync() {
+    setSyncing(true);
+    setSyncNotice(null);
+    const res = await reviewsRepository.triggerGoogleSync(true);
+    setSyncing(false);
+    if (!res.ok) {
+      setSyncNotice(`Error sincronizando: ${res.error ?? "desconocido"}`);
+      return;
+    }
+    if (res.configured === false) {
+      setSyncNotice(
+        "Falta configurar GOOGLE_PLACES_API_KEY en Supabase Edge Function Secrets para importar reseñas automáticamente desde Google Maps."
+      );
+      return;
+    }
+    setSyncNotice(`Sincronización completada: ${res.count ?? 0} reseñas de Google actualizadas.`);
+    await load();
+  }
+
   async function setStatus(id: string, status: "approved" | "rejected") {
     await reviewsRepository.updateStatus(id, status);
     await load();
@@ -32,10 +53,31 @@ export function ReviewsPanel() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-extrabold text-navy">Moderación de reseñas</h2>
-        <p className="text-sm text-muted">Aprueba o rechaza las reseñas enviadas desde la web pública.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-2xl font-extrabold text-navy">
+            Google Reviews y moderación
+          </h2>
+          <p className="text-sm text-muted">
+            Las reseñas nuevas aparecen en directo en la web. Puedes ocultar o eliminar cualquiera aquí.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={syncing}
+          onClick={handleGoogleSync}
+          className="cat-btn-primary text-xs shrink-0"
+        >
+          <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
+          {syncing ? "Sincronizando..." : "Sincronizar Google Reviews"}
+        </button>
       </div>
+
+      {syncNotice && (
+        <p className="rounded-2xl border border-brand-sky-deep bg-brand-sky px-4 py-3 text-xs font-semibold text-navy">
+          {syncNotice}
+        </p>
+      )}
 
       {loading ? (
         <p className="text-sm text-muted">Cargando reseñas...</p>
@@ -60,17 +102,17 @@ export function ReviewsPanel() {
                   {r.status}
                 </span>
               </div>
-              <div className="flex items-center gap-0.5 text-amber-400">
+              <div className="flex items-center gap-0.5 text-amber">
                 {Array.from({ length: r.rating }).map((_, i) => (
-                  <Star key={i} className="h-3.5 w-3.5 fill-amber-400" aria-hidden="true" />
+                  <Star key={i} className="h-3.5 w-3.5 fill-amber" aria-hidden="true" />
                 ))}
               </div>
               <p className="text-sm text-ink">“{r.quote}”</p>
-              <div className="flex gap-2 pt-2 border-t border-stone">
+              <div className="flex gap-2 pt-2 border-t border-border-subtle">
                 {r.status !== "approved" && (
                   <button type="button" onClick={() => setStatus(r.id, "approved")} className="cat-btn-primary py-1.5 px-3 text-xs">
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    Aprobar
+                    Mostrar
                   </button>
                 )}
                 {r.status !== "rejected" && (

@@ -9,30 +9,89 @@ const dict = getDictionary("ca");
 <BaseLayout
   dict={dict}
   locale="ca"
-  title="Avís Legal | CAT Centre Torroella de Montgrí"
-  description="Informació legal i dades del titular de CAT — Centre d'Assistència Terapèutica (Pere Pallejà Garcia) a Torroella de Montgrí, Girona."
+  title="Avís Legal (LSSI-CE) | CAT Centre Torroella de Montgrí"
+  description="Informació legal LSSI-CE, condicions d'ús, propietat intel·lectual i dades del titular de CAT — Centre d'Assistència Terapèutica a Torroella de Montgrí."
+  canonicalPath="/avis-legal/"
   homePrefix="/"
+  bookingHref="/#cita"
   includeFaqSchema={false}
+  logoAlwaysGlass={true}
 >
   <section class="bg-canvas pt-32 pb-20">
     <div class="mx-auto max-w-3xl px-5 sm:px-6 space-y-6">
-      <h1 class="font-display text-4xl font-extrabold text-navy">Avís Legal</h1>
-      <div class="cat-card p-7 space-y-4 text-sm leading-relaxed text-ink">
-        <p>
-          En compliment de l'article 10 de la Llei 34/2002, de Serveis de la Societat de la Informació i del Comerç Electrònic (LSSI-CE), s'informa de les dades del titular d'aquest lloc web:
-        </p>
-        <ul class="space-y-1.5 list-disc pl-5">
-          <li><strong>Denominació social:</strong> {BUSINESS.legalName}</li>
-          <li><strong>Nom comercial:</strong> {BUSINESS.fullName}</li>
-          <li><strong>NIF:</strong> {BUSINESS.nif}</li>
-          <li><strong>Domicili:</strong> {BUSINESS.address.street}, {BUSINESS.address.postalCode} {BUSINESS.address.town}, {BUSINESS.address.province}</li>
-          <li><strong>Telèfon:</strong> {BUSINESS.phoneLandlineDisplay} / {BUSINESS.phoneMobileDisplay}</li>
-          <li><strong>Correu electrònic:</strong> {BUSINESS.email}</li>
-          <li><strong>Lloc web:</strong> {BUSINESS.siteUrl}</li>
-        </ul>
-        <p>
-          Els continguts, vídeos i guies PDF inclosos al web i a l'àrea privada de pacients tenen finalitat informativa i terapèutica i no substitueixen mai una valoració presencial individualitzada.
-        </p>
+      <div class="space-y-2">
+        <span class="cat-eyebrow-pill">Llei 34/2002 · LSSI-CE</span>
+        <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-navy">Avís Legal</h1>
+      </div>
+
+      <div class="rounded-[28px] border border-border-subtle bg-surface p-6 sm:p-9 space-y-6 text-sm leading-relaxed text-ink shadow-xs">
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">1. Dades identificatives del titular</h2>
+          <p class="mt-2 text-muted">
+            En compliment de l'article 10 de la Llei 34/2002, de Serveis de la Societat de la Informació i del Comerç Electrònic (LSSI-CE), s'informa de les dades del titular d'aquest lloc web:
+          </p>
+          <ul class="mt-3 space-y-1.5 list-disc pl-5">
+            <li><strong>Titular / Denominació social:</strong> {BUSINESS.legalName}</li>
+            <li><strong>Nom comercial:</strong> {BUSINESS.fullName}</li>
+            <li><strong>NIF:</strong> {BUSINESS.nif}</li>
+            <li><strong>Domicili professional:</strong> {BUSINESS.address.street}, {BUSINESS.address.postalCode} {BUSINESS.address.town}, {BUSINESS.address.province}</li>
+            <li><strong>Telèfons:</strong> {BUSINESS.phoneLandlineDisplay} / {BUSINESS.phoneMobileDisplay}</li>
+            <li><strong>Correu electrònic:</strong> <a href={`mailto:${BUSINESS.email}`} class="text-brand underline underline-offset-2">{BUSINESS.email}</a></li>
+            <li><strong>Lloc web:</strong> {BUSINESS.siteUrl}</li>
+            <li><strong>Activitat:</strong> Serveis sanitaris de fisioteràpia, osteopatia i teràpies complementàries a Catalunya.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">2. Objecte i condicions d'ús</h2>
+          <p class="mt-2">
+            Aquest lloc web té com a finalitat informar sobre els serveis terapèutics del centre, facilitar la sol·licitud de cita prèvia online amb bloqueig d'hora i oferir un accés privat d'exercicis terapèutics als pacients autoritzats. L'usuari es compromet a fer un ús adequat, lícit i respectuós dels continguts i a no intentar accedir a comptes, dades ni pautes d'altres persones usuàries.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">3. Avís clínic i responsabilitat sanitària</h2>
+          <p class="mt-2">
+            Els textos informatius, vídeos i guies PDF inclosos tant a la web pública com a l'Àrea Privada de Pacients tenen finalitat divulgativa i de suport terapèutic. En cap cas substitueixen el diagnòstic, criteri mèdic ni la valoració presencial individualitzada d'un professional sanitari.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">4. Propietat intel·lectual i industrial</h2>
+          <p class="mt-2">
+            Tots els continguts del web (logotips CAT Centre, textos, fotografies, vídeos explicatius, documents PDF descarregables, disseny i codi) pertanyen al titular o es fan servir amb llicència. Queda expressament prohibida la seva reproducció, distribució, comunicació pública o cessió a tercers de les pautes privades assignades al portal de pacients.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">5. Enllaços externs i seguretat</h2>
+          <p class="mt-2">
+            Aquest lloc web pot incloure enllaços a serveis de tercers (Google Maps, WhatsApp, Tour Virtual 360° Matterport). El titular no es responsabilitza del contingut ni de les polítiques de privacitat d'aquests llocs externs.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-navy">6. Legislació aplicable i jurisdicció</h2>
+          <p class="mt-2">
+            Aquest Avís Legal es regeix per la normativa espanyola i europea vigent. Per a qualsevol controvèrsia derivada de l'accés o ús del lloc web, les parts se sotmeten als Jutjats i Tribunals de Girona, llevat que la normativa de protecció de consumidors estableixi un altre fur imperatiu.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-3 border-t border-border-subtle pt-5 text-xs font-bold">
+          <a href="/politica-privacitat/" class="rounded-full border border-border-subtle bg-canvas px-4 py-2 text-navy hover:border-brand hover:text-brand">
+            Política de Privacitat
+          </a>
+          <a href="/politica-cookies/" class="rounded-full border border-border-subtle bg-canvas px-4 py-2 text-navy hover:border-brand hover:text-brand">
+            Política de Cookies
+          </a>
+          <button
+            type="button"
+            data-open-cookies
+            class="rounded-full bg-brand px-4 py-2 text-surface hover:bg-brand-hover cursor-pointer"
+          >
+            Configurar cookies
+          </button>
+        </div>
       </div>
     </div>
   </section>

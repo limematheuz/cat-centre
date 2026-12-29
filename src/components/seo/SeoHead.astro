@@ -33,6 +33,8 @@ const {
 } = Astro.props;
 
 const resolvedPath = canonicalPath ?? Astro.url.pathname;
+const normalizedPath = resolvedPath.endsWith("/") ? resolvedPath : `${resolvedPath}/`;
+const isLocalizedHome = ["/", "/es/", "/en/", "/fr/"].includes(normalizedPath);
 const canonicalUrl = new URL(resolvedPath, BUSINESS.siteUrl).href;
 const ogImageUrl = new URL(ogImage, BUSINESS.siteUrl).href;
 const hreflang = LOCALE_META[locale].hreflang;
@@ -43,6 +45,7 @@ const medicalBusinessSchema: Record<string, unknown> = {
   name: BUSINESS.fullName,
   alternateName: ["CAT Centre", "Fisioteràpia Osteopatia Torroella de Montgrí"],
   url: BUSINESS.siteUrl,
+  hasMap: BUSINESS.googleMapsUrl,
   logo: `${BUSINESS.siteUrl}/brand/cat-horizontal-color.svg`,
   image: [ogImageUrl, `${BUSINESS.siteUrl}/images/hero-massage-cat-1600.webp`],
   description,
@@ -78,6 +81,17 @@ const medicalBusinessSchema: Record<string, unknown> = {
     latitude: BUSINESS.address.lat,
     longitude: BUSINESS.address.lng,
   },
+  amenityFeature: [
+    { "@type": "LocationFeatureSpecification", name: "Acceso para sillas de ruedas", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Aseo adaptado para sillas de ruedas", value: true },
+  ],
+  employee: [
+    { "@type": "Person", name: "Pere Pallejà", jobTitle: "Director CAT · Fisioterapeuta, Osteòpata i Acupuntor" },
+    { "@type": "Person", name: "Albert Carol", jobTitle: "Fisioterapeuta" },
+    { "@type": "Person", name: "Patrícia Besem", jobTitle: "Fisioterapeuta Col. 2469 · RPG i Hipopressius" },
+    { "@type": "Person", name: "Frederic Alegret Nadal", jobTitle: "Osteòpata Miofascial" },
+    { "@type": "Person", name: "Laura Entor Arribas", jobTitle: "Entrenadora Personal (CAFD)" },
+  ],
   contactPoint: {
     "@type": "ContactPoint",
     telephone: BUSINESS.phoneMobile,
@@ -89,8 +103,8 @@ const medicalBusinessSchema: Record<string, unknown> = {
   areaServed: BUSINESS.nearbyTowns.map((t) => ({ "@type": "City", name: t })),
   aggregateRating: {
     "@type": "AggregateRating",
-    ratingValue: 5,
-    reviewCount: VERIFIED_REVIEWS.length,
+    ratingValue: BUSINESS.googleRating.value,
+    reviewCount: BUSINESS.googleRating.count,
     bestRating: 5,
     worstRating: 1,
   },
@@ -165,14 +179,16 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
   <>
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href={canonicalUrl} />
-    {LOCALES.map((l) => (
+    {isLocalizedHome && LOCALES.map((l) => (
       <link
         rel="alternate"
         hreflang={LOCALE_META[l].hreflang}
         href={new URL(LOCALE_META[l].path, BUSINESS.siteUrl).href}
       />
     ))}
-    <link rel="alternate" hreflang="x-default" href={`${BUSINESS.siteUrl}/`} />
+    {isLocalizedHome && (
+      <link rel="alternate" hreflang="x-default" href={`${BUSINESS.siteUrl}/`} />
+    )}
     <link rel="alternate" type="text/plain" href="/llms.txt" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />

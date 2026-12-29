@@ -62,4 +62,13 @@ export const VERIFIED_REVIEWS: SeedReview[] = [
       "Un gran profesional, sabe muy bien cada zona que trabaja tanto como osteópata, como fisioterapeuta, como acupuntor.",
     source: "google",
   },
+  {
+    id: "11111111-1111-4111-8111-111111111107",
+    author_name: "T.",
+    therapy_tag: "Osteopatia · Fisioteràpia",
+    rating: 5,
+    quote:
+      "Me ha sorprendido la profesionalidad y eficacia con las sesiones que he tenido. 100% recomendado. El trato inmejorable.",
+    source: "google",
+  },
 ];

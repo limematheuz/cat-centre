@@ -55,4 +55,15 @@ export const authRepository = {
     if (error) return { ok: false, error: error.message };
     return { ok: true };
   },
+
+  async acceptPortalPrivacy(policyVersion = "1.0"): Promise<string> {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.rpc("accept_portal_privacy", {
+      policy_version: policyVersion,
+    });
+    if (error || !data) {
+      throw new Error(error?.message ?? "No s'ha pogut registrar el consentiment RGPD.");
+    }
+    return String(data);
+  },
 };

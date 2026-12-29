@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, LogOut, ArrowRight, ShieldCheck, Clock, Layers } from "lucide-react";
+import { ChevronDown, LogOut, ArrowRight, ShieldCheck, Clock, Layers, CalendarClock } from "lucide-react";
 import { authRepository } from "@/repositories/auth.repository";
 import { portalRepository } from "@/repositories/portal.repository";
+import { appointmentRepository } from "@/repositories/appointment.repository";
 import {
   formatShortDate,
   getRemainingDays,
@@ -13,7 +14,9 @@ import type { Locale } from "@/data/therapies";
 import { getPortalCopy } from "./portal-copy";
 import { PortalLoginView } from "./PortalLoginView";
 import { PortalExpiredView } from "./PortalExpiredView";
+import { PortalPrivacyGate } from "./PortalPrivacyGate";
 import { PortalZoneScreen } from "./PortalZoneScreen";
+import { AppointmentsPanel } from "@/components/admin/AppointmentsPanel";
 
 export function PatientPortalApp() {
   const [locale, setLocale] = useState<Locale>("ca");
@@ -22,6 +25,8 @@ export function PatientPortalApp() {
   const [zones, setZones] = useState<BodyZone[]>([]);
   const [exercises, setExercises] = useState<ExerciseItem[]>([]);
   const [activeZoneSlug, setActiveZoneSlug] = useState<string | null>(null);
+  const [staffView, setStaffView] = useState<"exercises" | "appointments">("exercises");
+  const [pendingAppointments, setPendingAppointments] = useState(0);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -52,6 +57,12 @@ export function PatientPortalApp() {
       return;
     }
 
+    if (profile.role === "patient" && !profile.privacy_accepted_at) {
+      setZones([]);
+      setExercises([]);
+      return;
+    }
+
     setDataError(null);
     portalRepository
       .loadPortalData(profile)
@@ -60,6 +71,13 @@ export function PatientPortalApp() {
         setExercises(e);
       })
       .catch((err) => setDataError(err instanceof Error ? err.message : "Error carregant dades."));
+
+    if (profile.role === "worker" || profile.role === "admin") {
+      appointmentRepository
+        .listStaffAppointments()
+        .then((rows) => setPendingAppointments(rows.filter((r) => r.status === "pending").length))
+        .catch(() => {});
+    }
   }, [profile]);
 
   function selectZone(slug: string | null) {
@@ -104,6 +122,20 @@ export function PatientPortalApp() {
         profile={profile}
         locale={locale}
         copy={copy}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  if (profile.role === "patient" && !profile.privacy_accepted_at) {
+    return (
+      <PortalPrivacyGate
+        profile={profile}
+        locale={locale}
+        onLocaleChange={setLocale}
+        onAccepted={(ts) =>
+          setProfile({ ...profile, privacy_accepted_at: ts, privacy_version: "1.0" })
+        }
         onLogout={handleLogout}
       />
     );
@@ -213,6 +245,26 @@ export function PatientPortalApp() {
               <option value="fr">FR</option>
             </select>
 
+            {profile.role === "worker" || profile.role === "admin" ? (
+              <button
+                type="button"
+                onClick={() => setStaffView((v) => (v === "appointments" ? "exercises" : "appointments"))}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  staffView === "appointments"
+                    ? "bg-brand text-surface"
+                    : "border border-border-subtle bg-canvas text-navy hover:bg-brand-sky"
+                }`}
+              >
+                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Agenda</span>
+                {pendingAppointments > 0 && (
+                  <span className="rounded-full bg-amber px-1.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
+                    {pendingAppointments}
+                  </span>
+                )}
+              </button>
+            ) : null}
+
             {profile.role === "admin" && (
               <a href="/admin/" className="hidden sm:inline-flex cat-btn-tertiary py-1.5 px-3 text-xs">
                 Admin
@@ -238,7 +290,13 @@ export function PatientPortalApp() {
           </p>
         )}
 
-        {activeZone ? (
+        {staffView === "appointments" && (profile.role === "worker" || profile.role === "admin") ? (
+          <AppointmentsPanel
+            canDelete={profile.role === "admin"}
+            currentUserId={profile.id}
+            onCountChange={setPendingAppointments}
+          />
+        ) : activeZone ? (
           <PortalZoneScreen
             zone={activeZone}
             exercises={exercises.filter((e) => e.zone_id === activeZone.id)}

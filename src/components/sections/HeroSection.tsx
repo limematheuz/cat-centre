@@ -25,7 +25,7 @@ const HERO_COPY: Record<
   }
 > = {
   ca: {
-    eyebrow: "TORROELLA DE MONTGRÍ · +20 ANYS DE TRAJECTÒRIA",
+    eyebrow: "Torroella de Montgrí · +20 anys de trajectòria",
     line1: "Sent-te millor.",
     line2: "Mou-te lliure.",
     line3: "Viu sense dolor.",
@@ -34,7 +34,7 @@ const HERO_COPY: Record<
     cta2: "Explorar especialitats",
     statValue: "+20 anys",
     statLabel: "cuidant el Baix Empordà",
-    ratingLabel: "5.0 · Pacients verificats",
+    ratingLabel: "5.0 · Ressenyes Google",
     slides: [
       {
         tag: "Tour Virtual 360°",
@@ -50,12 +50,12 @@ const HERO_COPY: Record<
         href: "/portal/?lang=ca",
         external: false,
         img: "/images/clinic-manual-vertical.webp",
-        alt: "Fisioterapeuta de CAT Centre amb uniforme Healing Teal",
+        alt: "Fisioterapeuta de CAT Centre amb casaca Healing Teal",
       },
     ],
   },
   es: {
-    eyebrow: "TORROELLA DE MONTGRÍ · +20 AÑOS DE TRAYECTORIA",
+    eyebrow: "Torroella de Montgrí · +20 años de trayectoria",
     line1: "Siéntete mejor.",
     line2: "Muévete libre.",
     line3: "Vive sin dolor.",
@@ -64,7 +64,7 @@ const HERO_COPY: Record<
     cta2: "Explorar especialidades",
     statValue: "+20 años",
     statLabel: "cuidando el Baix Empordà",
-    ratingLabel: "5.0 · Pacientes verificados",
+    ratingLabel: "5.0 · Reseñas Google",
     slides: [
       {
         tag: "Tour Virtual 360°",
@@ -85,7 +85,7 @@ const HERO_COPY: Record<
     ],
   },
   en: {
-    eyebrow: "TORROELLA DE MONTGRÍ · 20+ YEARS EXPERIENCE",
+    eyebrow: "Torroella de Montgrí · 20+ years experience",
     line1: "Feel Better.",
     line2: "Move Freely.",
     line3: "Live Pain-Free.",
@@ -94,7 +94,7 @@ const HERO_COPY: Record<
     cta2: "Explore Treatments",
     statValue: "20+ yrs",
     statLabel: "caring for Baix Empordà",
-    ratingLabel: "5.0 · Verified patients",
+    ratingLabel: "5.0 · Google Reviews",
     slides: [
       {
         tag: "360° Virtual Tour",
@@ -115,7 +115,7 @@ const HERO_COPY: Record<
     ],
   },
   fr: {
-    eyebrow: "TORROELLA DE MONTGRÍ · +20 ANS D'EXPÉRIENCE",
+    eyebrow: "Torroella de Montgrí · +20 ans d'expérience",
     line1: "Sentez-vous mieux.",
     line2: "Bougez librement.",
     line3: "Vivez sans douleur.",
@@ -124,7 +124,7 @@ const HERO_COPY: Record<
     cta2: "Voir les spécialités",
     statValue: "+20 ans",
     statLabel: "au service du Baix Empordà",
-    ratingLabel: "5.0 · Patients vérifiés",
+    ratingLabel: "5.0 · Avis Google",
     slides: [
       {
         tag: "Visite Virtuelle 360°",
@@ -162,9 +162,9 @@ export function HeroSection({ locale }: Props) {
   return (
     <section
       id="top"
-      className="relative isolate flex min-h-[94svh] flex-col justify-between overflow-hidden bg-navy pt-28 pb-20 sm:pt-32 sm:pb-24"
+      className="relative isolate flex min-h-[88svh] flex-col justify-between overflow-hidden bg-navy pt-28 pb-16 sm:pt-32 sm:pb-20"
     >
-      {/* Full-bleed bespoke CAT-uniform manual therapy hero photograph */}
+      {/* Full-bleed manual therapy hero photograph */}
       <picture className="pointer-events-none absolute inset-0 -z-20 h-full w-full">
         <source
           type="image/webp"
@@ -178,11 +178,11 @@ export function HeroSection({ locale }: Props) {
           height={900}
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-cover object-[72%_25%] sm:object-[68%_22%]"
+          className="h-full w-full object-cover object-[72%_24%] sm:object-[68%_22%]"
         />
       </picture>
 
-      {/* Editorial Navy Scrim (keeps therapist + CAT emblem crystal clear on right) */}
+      {/* Editorial Navy + Subtle Warm Vignette Scrim (strong contrast on mobile portrait too) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
@@ -193,41 +193,38 @@ export function HeroSection({ locale }: Props) {
       />
       <div
         aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-navy/35 lg:bg-transparent"
+      />
+      <div
+        aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-44 bg-gradient-to-t from-navy/85 to-transparent"
       />
 
-      {/* Main Left Editorial Copy Stack */}
-      <div className="mx-auto my-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-        <div className="max-w-2xl text-white">
-          <p className="cat-animate-in inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-accent text-[11px] sm:text-xs font-bold uppercase tracking-[0.09em] text-brand-sky backdrop-blur-md">
-            <span className="h-2 w-2 rounded-full bg-brand-bright animate-pulse" aria-hidden="true" />
-            {c.eyebrow}
-          </p>
-
-          <h1 className="cat-animate-in-delay-1 mt-6 font-display text-[clamp(2.65rem,5.4vw,4.7rem)] font-extrabold leading-[1.03] tracking-[-0.03em] text-white">
-            <span className="block">{c.line1}</span>
-            <span className="block text-[#8CE9DF]">{c.line2}</span>
-            <span className="block">{c.line3}</span>
+      {/* Main Left Editorial Copy Stack — Refined Wellnest scale (Dribbble 27599333) */}
+      <div className="mx-auto mt-auto mb-2 sm:mb-4 lg:mb-6 pt-24 sm:pt-28 lg:pt-32 w-full max-w-7xl px-5 sm:px-8 lg:px-10">
+        <div className="max-w-lg text-white">
+          <h1 className="cat-animate-in max-w-md font-display text-[clamp(1.65rem,2.45vw,2.35rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-white text-balance">
+            {c.line1} {c.line2} {c.line3}
           </h1>
 
-          <p className="cat-animate-in-delay-2 mt-6 max-w-lg text-base leading-relaxed text-white/86 sm:text-[17px]">
+          <p className="cat-animate-in-delay-2 mt-3 max-w-sm text-xs leading-relaxed text-white/82 sm:text-[14px]">
             {c.sub}
           </p>
 
-          {/* Dual Wellnest Pill CTAs */}
-          <div className="cat-animate-in-delay-2 mt-8 flex flex-wrap items-center gap-3.5">
+          {/* Dual Pill CTAs */}
+          <div className="cat-animate-in-delay-2 mt-7 flex flex-wrap items-center gap-3">
             <a
               href="#cita"
-              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-display text-sm font-bold text-navy shadow-xl transition-all hover:bg-brand-sky hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-full bg-surface px-6 py-3 font-display text-sm font-bold text-navy shadow-xl transition-all hover:bg-brand-sky hover:-translate-y-0.5"
             >
               {c.cta1}
             </a>
             <a
               href="#terapies"
-              className="group inline-flex items-center gap-3 rounded-full border border-white/35 bg-navy/35 pl-5 pr-1.5 py-1.5 font-display text-sm font-bold text-white backdrop-blur-md transition-all hover:bg-white/18"
+              className="cat-ownet-glass group inline-flex items-center gap-3 rounded-full pl-5 pr-1.5 py-1.5 font-display text-sm font-bold text-white transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5"
             >
               <span>{c.cta2}</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-navy transition-transform duration-300 group-hover:rotate-45">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-navy transition-transform duration-300 group-hover:rotate-45">
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </a>
@@ -235,35 +232,35 @@ export function HeroSection({ locale }: Props) {
         </div>
       </div>
 
-      {/* Bottom Row: Social Proof Cluster (Left) + Floating Glass Preview Card (Right) */}
-      <div className="mx-auto mt-12 flex w-full max-w-7xl flex-col gap-6 px-5 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-10">
-        {/* Bottom-Left Social Proof (Wellnest) */}
+      {/* Bottom Row: Bare Social Proof (SIN contenedor) + Notched Glass Preview Card (Flecha blanca POR FUERA) */}
+      <div className="mx-auto mt-6 sm:mt-8 flex w-full max-w-7xl flex-col gap-6 px-5 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-10">
+        {/* Bottom-Left Social Proof — clean, zero box/container */}
         <a
           href="#ressenyes"
-          className="group inline-flex flex-col gap-2 w-fit rounded-3xl border border-white/14 bg-navy/35 px-5 py-3.5 backdrop-blur-md transition-colors hover:bg-navy/55"
+          className="group inline-flex flex-col gap-1.5 w-fit transition-opacity hover:opacity-90"
         >
           <div className="flex items-baseline gap-2.5">
-            <span className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
+            <span className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums drop-shadow-sm">
               {c.statValue}
             </span>
-            <span className="font-sans text-xs sm:text-sm font-semibold text-white/78">
+            <span className="font-sans text-xs sm:text-sm font-semibold text-white/86 drop-shadow-sm">
               {c.statLabel}
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-0.5" role="img" aria-label="5 sobre 5">
               {[0, 1, 2, 3, 4].map((i) => (
-                <Star key={i} className="h-4 w-4 fill-amber text-amber" aria-hidden="true" />
+                <Star key={i} className="h-4 w-4 fill-amber text-amber drop-shadow-sm" aria-hidden="true" />
               ))}
             </div>
-            <span className="font-accent text-xs font-bold text-white tabular-nums">
+            <span className="font-accent text-xs font-bold text-white tabular-nums drop-shadow-sm">
               {c.ratingLabel}
             </span>
             <div className="hidden sm:flex -space-x-2">
               {AVATAR_INITIALS.map((av) => (
                 <span
                   key={av.text}
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${av.bg} font-accent text-[10px] font-bold text-white ring-2 ring-white`}
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${av.bg} font-accent text-[10px] font-bold text-white ring-2 ring-surface/90`}
                 >
                   {av.text}
                 </span>
@@ -272,36 +269,37 @@ export function HeroSection({ locale }: Props) {
           </div>
         </a>
 
-        {/* Bottom-Right Floating Frosted-Glass Preview Card (Wellnest Notched Corner Motif) */}
-        <div className="cat-glass-card cat-float-soft relative w-full max-w-sm rounded-[28px] p-3 text-white">
-          <div className="flex items-stretch gap-3.5">
-            <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-navy">
-              <img
-                src={activeSlide.img}
-                alt={activeSlide.alt}
-                width={112}
-                height={112}
-                loading="eager"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="flex flex-1 flex-col justify-between pr-2 py-0.5">
-              <div>
-                <p className="font-accent text-[10px] font-bold uppercase tracking-[0.09em] text-[#8CE9DF]">
-                  {activeSlide.tag}
-                </p>
-                <p className="mt-1 text-xs leading-snug text-white/92">
-                  {activeSlide.title}
-                </p>
+        {/* Bottom-Right Floating Glass Card with Smooth Rounded-Shoulder Cutout Pocket */}
+        <div className="cat-float-soft relative w-full max-w-sm">
+          {/* Borderless frosted glass body carved out at bottom-right with smooth rounded shoulders */}
+          <div className="cat-ownet-glass cat-hero-cutout-mask rounded-[30px] p-3 pr-4 pb-3.5 text-white">
+            <div className="flex items-stretch gap-3">
+              <div className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-[22px] bg-navy">
+                <img
+                  src={activeSlide.img}
+                  alt={activeSlide.alt}
+                  width={112}
+                  height={112}
+                  loading="eager"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <div className="mt-2 flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-1 flex-col justify-between py-0.5 pr-10 sm:pr-12">
+                <div>
+                  <p className="font-accent text-[10px] font-bold uppercase tracking-[0.09em] text-[#B8EAE0]">
+                    {activeSlide.tag}
+                  </p>
+                  <p className="mt-1 text-xs leading-snug text-white/94">
+                    {activeSlide.title}
+                  </p>
+                </div>
+                <div className="mt-2.5 flex items-center gap-1.5">
                   <button
                     type="button"
                     aria-label="Anterior"
                     onClick={() => setSlideIdx((i) => (i === 0 ? c.slides.length - 1 : i - 1))}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-white/12 text-white hover:bg-white/25 cursor-pointer"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/16 text-white hover:bg-white/28 cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -309,23 +307,25 @@ export function HeroSection({ locale }: Props) {
                     type="button"
                     aria-label="Següent"
                     onClick={() => setSlideIdx((i) => (i + 1) % c.slides.length)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-white/12 text-white hover:bg-white/25 cursor-pointer"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/16 text-white hover:bg-white/28 cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
-                <a
-                  href={activeSlide.href}
-                  target={activeSlide.external ? "_blank" : undefined}
-                  rel={activeSlide.external ? "noopener noreferrer" : undefined}
-                  aria-label={activeSlide.tag}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-navy shadow-md transition-transform hover:rotate-45 hover:scale-105"
-                >
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
               </div>
             </div>
           </div>
+
+          {/* External White Circular Arrow Button nestled outside the carved cutout pocket */}
+          <a
+            href={activeSlide.href}
+            target={activeSlide.external ? "_blank" : undefined}
+            rel={activeSlide.external ? "noopener noreferrer" : undefined}
+            aria-label={activeSlide.tag}
+            className="absolute bottom-0 right-0 z-10 inline-flex h-13 w-13 items-center justify-center rounded-full bg-surface text-navy shadow-[0_14px_30px_rgba(7,28,48,0.34)] transition-transform duration-300 hover:rotate-45 hover:scale-105"
+          >
+            <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+          </a>
         </div>
       </div>
     </section>

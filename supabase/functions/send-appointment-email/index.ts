@@ -1,10 +1,17 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const WEEKDAY_SLOTS = [
+  "09:00", "10:00", "11:00", "12:00", "13:00",
+  "14:00", "15:00", "16:00", "17:00", "18:00",
+];
+const SATURDAY_SLOTS = ["10:00", "11:00", "12:00", "13:00"];
 
 function escapeHtml(raw: string): string {
   return raw
@@ -36,14 +43,84 @@ Deno.serve(async (req: Request) => {
     const name = String(body.name ?? "").trim();
     const email = String(body.email ?? "").trim();
     const phone = String(body.phone ?? "").trim();
-    const therapy = String(body.therapy ?? "Fisioteràpia").trim();
-    const preferredDate = String(body.preferredDate ?? "Flexible").trim();
-    const timeSlot = String(body.timeSlot ?? "Indiferent").trim();
-    const notes = String(body.notes ?? "").trim();
+    const therapySlug = String(body.therapySlug ?? "fisioterapia").trim().slice(0, 60);
+    const therapy = String(body.therapy ?? "Fisioteràpia").trim().slice(0, 100);
+    const appointmentDate = String(body.appointmentDate ?? "").trim();
+    const appointmentTime = String(body.appointmentTime ?? "").trim();
+    const notes = String(body.notes ?? "").trim().slice(0, 1200);
     const locale = ["ca", "es", "en", "fr"].includes(body.locale) ? body.locale : "ca";
+    const privacyAccepted = body.privacyAccepted === true;
 
-    if (!name || (!email && !phone)) {
-      return jsonResponse({ ok: false, error: "Nom i telèfon o correu obligatoris." }, 400);
+    if (!privacyAccepted) {
+      return jsonResponse({ ok: false, error: "Cal acceptar la política de privacitat (RGPD)." }, 400);
+    }
+
+    if (name.length < 2 || name.length > 120) {
+      return jsonResponse({ ok: false, error: "Nom obligatori (mínim 2 caràcters)." }, 400);
+    }
+    if (phone.length < 6 || phone.length > 40) {
+      return jsonResponse({ ok: false, error: "Telèfon obligatori." }, 400);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(appointmentDate)) {
+      return jsonResponse({ ok: false, error: "Data no vàlida." }, 400);
+    }
+    if (!/^[0-2][0-9]:[0-5][0-9]$/.test(appointmentTime)) {
+      return jsonResponse({ ok: false, error: "Hora no vàlida." }, 400);
+    }
+
+    // Validate day of week & clinic hours (UTC noon avoids timezone drift)
+    const parsedDate = new Date(`${appointmentDate}T12:00:00Z`);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return jsonResponse({ ok: false, error: "Data no vàlida." }, 400);
+    }
+    const dayOfWeek = parsedDate.getUTCDay();
+    if (dayOfWeek === 0) {
+      return jsonResponse({ ok: false, error: "El centre roman tancat els diumenges." }, 400);
+    }
+    const allowedSlots = dayOfWeek === 6 ? SATURDAY_SLOTS : WEEKDAY_SLOTS;
+    if (!allowedSlots.includes(appointmentTime)) {
+      return jsonResponse({ ok: false, error: "Hora fora de l'horari del centre." }, 400);
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!supabaseUrl || !serviceRoleKey) {
+      return jsonResponse({ ok: false, error: "Missing Supabase env" }, 500);
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // Atomic insert — unique partial index enforces single active booking per date + time!
+    const { data: inserted, error: insertError } = await supabase
+      .from("appointments")
+      .insert({
+        appointment_date: appointmentDate,
+        appointment_time: appointmentTime,
+        therapy_slug: therapySlug || "fisioterapia",
+        therapy_title: therapy,
+        patient_name: name,
+        patient_phone: phone,
+        patient_email: email || null,
+        notes,
+        locale,
+        status: "pending",
+        privacy_accepted_at: new Date().toISOString(),
+        privacy_version: "1.0",
+      })
+      .select("id")
+      .single();
+
+    if (insertError) {
+      if (insertError.code === "23505") {
+        return jsonResponse({
+          ok: false,
+          code: "SLOT_TAKEN",
+          error: "Aquesta hora acaba de ser reservada. Si us plau, tria una altra hora.",
+        });
+      }
+      return jsonResponse({ ok: false, error: insertError.message }, 500);
     }
 
     const gmailUser = (Deno.env.get("GMAIL_USER") ?? "").trim();
@@ -52,51 +129,55 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "cat.centre.cat@gmail.com"
     ).trim();
 
-    if (!gmailUser || !gmailAppPassword) {
-      return jsonResponse({
-        ok: true,
-        emailSent: false,
-        provider: "stateless-pending-secret",
-        note: "Configure GMAIL_USER and GMAIL_APP_PASSWORD in Supabase secrets to send SMTP emails.",
-      });
+    let emailSent = false;
+    if (gmailUser && gmailAppPassword) {
+      try {
+        const nodemailer = await import("npm:nodemailer@6.10.0");
+        const transporter = nodemailer.default.createTransport({
+          service: "gmail",
+          auth: { user: gmailUser, pass: gmailAppPassword },
+        });
+
+        const html = `
+          <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;color:#0F2D3C;">
+            <div style="background:#0D3B66;color:#FFFFFF;padding:20px 24px;border-radius:16px 16px 0 0;">
+              <h2 style="margin:0;font-size:20px;">Nova cita reservada · CAT Centre</h2>
+              <p style="margin:6px 0 0;font-size:13px;color:#D8EFEA;">${escapeHtml(appointmentDate)} · ${escapeHtml(appointmentTime)} h · Idioma: ${escapeHtml(locale.toUpperCase())}</p>
+            </div>
+            <div style="background:#FAF8F4;padding:20px 24px;border:1px solid #DCD5C9;border-top:0;border-radius:0 0 16px 16px;">
+              <p><strong>Pacient:</strong> ${escapeHtml(name)}</p>
+              <p><strong>Telèfon:</strong> ${escapeHtml(phone)}</p>
+              <p><strong>Correu:</strong> ${escapeHtml(email || "No indicat")}</p>
+              <p><strong>Teràpia:</strong> ${escapeHtml(therapy)}</p>
+              <p><strong>Data i hora bloquejada:</strong> ${escapeHtml(appointmentDate)} a les ${escapeHtml(appointmentTime)} h</p>
+              <p><strong>Comentaris:</strong> ${escapeHtml(notes || "Cap comentari addicional")}</p>
+              <p style="margin-top:16px;font-size:12px;color:#4A5D70;">L'hora ha quedat bloquejada automàticament a la web. Gestiona la confirmació o cancel·lació des del panell d'admin o portal de treballadors.</p>
+            </div>
+          </div>
+        `;
+
+        await transporter.sendMail({
+          from: `CAT Centre Web <${gmailUser}>`,
+          to: adminRecipient,
+          replyTo: email || undefined,
+          subject: `[CAT Centre] Cita ${appointmentDate} ${appointmentTime} — ${name} (${therapy})`,
+          html,
+        });
+        emailSent = true;
+      } catch {
+        // Appointment is already safely persisted and slot-locked even if SMTP fails
+        emailSent = false;
+      }
     }
 
-    const nodemailer = await import("npm:nodemailer@6.10.0");
-    const transporter = nodemailer.default.createTransport({
-      service: "gmail",
-      auth: { user: gmailUser, pass: gmailAppPassword },
+    return jsonResponse({
+      ok: true,
+      appointmentId: inserted?.id ?? null,
+      emailSent,
     });
-
-    const html = `
-      <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;color:#0F2D3C;">
-        <div style="background:#0F2D3C;color:#FFFFFF;padding:20px 24px;border-radius:16px 16px 0 0;">
-          <h2 style="margin:0;font-size:20px;">Nova sol·licitud de cita · CAT Centre</h2>
-          <p style="margin:6px 0 0;font-size:13px;color:#BDE3F5;">Idioma: ${escapeHtml(locale.toUpperCase())}</p>
-        </div>
-        <div style="background:#F8F7F4;padding:20px 24px;border:1px solid #D9E2E8;border-top:0;border-radius:0 0 16px 16px;">
-          <p><strong>Pacient:</strong> ${escapeHtml(name)}</p>
-          <p><strong>Telèfon:</strong> ${escapeHtml(phone || "No indicat")}</p>
-          <p><strong>Correu:</strong> ${escapeHtml(email || "No indicat")}</p>
-          <p><strong>Teràpia:</strong> ${escapeHtml(therapy)}</p>
-          <p><strong>Data preferida:</strong> ${escapeHtml(preferredDate)}</p>
-          <p><strong>Franja:</strong> ${escapeHtml(timeSlot)}</p>
-          <p><strong>Comentaris:</strong> ${escapeHtml(notes || "Cap comentari addicional")}</p>
-        </div>
-      </div>
-    `;
-
-    await transporter.sendMail({
-      from: `CAT Centre Web <${gmailUser}>`,
-      to: adminRecipient,
-      replyTo: email || undefined,
-      subject: `[CAT Centre] Sol·licitud de cita: ${name} — ${therapy}`,
-      html,
-    });
-
-    return jsonResponse({ ok: true, emailSent: true, provider: "gmail" });
   } catch (err) {
     return jsonResponse(
-      { ok: false, error: err instanceof Error ? err.message : "Error enviant sol·licitud" },
+      { ok: false, error: err instanceof Error ? err.message : "Error reservant cita" },
       500
     );
   }

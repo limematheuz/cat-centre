@@ -1,5 +1,5 @@
 ---
-import { CheckCircle2, Compass, ArrowUpRight } from "lucide-react";
+import { Activity, ArrowUpRight, CheckCircle2, HeartPulse, Sparkles } from "lucide-react";
 import { BUSINESS } from "@/data/business";
 import type { Locale } from "@/i18n";
 
@@ -17,79 +17,106 @@ const COPY: Record<
     quote: string;
     pillars: { title: string; desc: string }[];
     teamCaption: string;
-    uniformTag: string;
-    uniformCaption: string;
+    conditionsEyebrow: string;
+    conditionsTitle: string;
+    conditions: { title: string; desc: string }[];
     tourBtn: string;
+    ctaLink: string;
   }
 > = {
   ca: {
-    eyebrow: "Visió integral",
-    heading: "Tractem la persona en la seva globalitat, no símptomes aïllats",
+    eyebrow: "Visió integral i salut real",
+    heading: "Tractem l'origen del dolor, no només el símptoma puntual",
     quote: "«Amb l'Osteopatia donem moviment a on està restringit, i la vida és moviment.»",
     pillars: [
-      { title: "01 · Globalitat", desc: "Equip multidisciplinari que connecta estructura, postura i hàbits." },
-      { title: "02 · Rigor i Confiança", desc: "Més de 20 anys a Torroella de Montgrí amb tracte humà constant." },
-      { title: "03 · Moviment és Vida", desc: "Rehabilitació activa i pautes personalitzades per consolidar resultats." },
+      { title: "01 · Globalitat", desc: "Connectem columna, postura, vísceres, hàbits i descans en una sola valoració." },
+      { title: "02 · Rigor Clínic", desc: "Més de 20 anys a Torroella de Montgrí amb tracte proper i basat en l'experiència." },
+      { title: "03 · Moviment Actiu", desc: "Consolidem cada millora amb exercicis personalitzats i seguiment real." },
     ],
     teamCaption: "Equip multidisciplinari CAT Centre · Torroella de Montgrí",
-    uniformTag: "Uniformitat oficial v3",
-    uniformCaption: "Deep Navy, Healing Teal i Clinical White a les nostres sales.",
+    conditionsEyebrow: "Què tractem a consulta",
+    conditionsTitle: "Recuperació real per al teu dia a dia",
+    conditions: [
+      { title: "Esquena, cervicals i ciàtica", desc: "Contractures, hèrnies discals, lumbàlgies i rigidesa crònica." },
+      { title: "Lesions esportives i articulars", desc: "Genoll, turmell, espatlla, tendinitis i readaptació progressiva." },
+      { title: "Migranyes, estrès i sòl pelvià", desc: "Osteopatia cranial, PNIE, acupuntura i recuperació postpart." },
+    ],
     tourBtn: "Tour 360°",
+    ctaLink: "Veure com arribar-hi",
   },
   es: {
-    eyebrow: "Visión integral",
-    heading: "Tratamos a la persona en su globalidad, no síntomas aislados",
+    eyebrow: "Visión integral y salud real",
+    heading: "Tratamos el origen del dolor, no solo el síntoma puntual",
     quote: "«Con la Osteopatía devolvemos movimiento donde está restringido, y la vida es movimiento.»",
     pillars: [
-      { title: "01 · Globalidad", desc: "Equipo multidisciplinar que conecta estructura, postura y hábitos." },
-      { title: "02 · Rigor y Confianza", desc: "Más de 20 años en Torroella de Montgrí con trato humano cercano." },
-      { title: "03 · Movimiento es Vida", desc: "Rehabilitación activa y ejercicios guiados para consolidar resultados." },
+      { title: "01 · Globalidad", desc: "Conectamos columna, postura, vísceras, hábitos y descanso en una sola valoración." },
+      { title: "02 · Rigor Clínico", desc: "Más de 20 años en Torroella de Montgrí con trato cercano y experiencia real." },
+      { title: "03 · Movimiento Activo", desc: "Consolidamos cada mejora con ejercicios personalizados y seguimiento." },
     ],
     teamCaption: "Equipo multidisciplinar CAT Centre · Torroella de Montgrí",
-    uniformTag: "Uniformidad oficial v3",
-    uniformCaption: "Deep Navy, Healing Teal y Clinical White en consulta.",
+    conditionsEyebrow: "Qué tratamos en consulta",
+    conditionsTitle: "Recuperación real para tu día a día",
+    conditions: [
+      { title: "Espalda, cervicales y ciática", desc: "Contracturas, hernias discales, lumbalgias y rigidez crónica." },
+      { title: "Lesiones deportivas y articulares", desc: "Rodilla, tobillo, hombro, tendinitis y readaptación progresiva." },
+      { title: "Migrañas, estrés y suelo pélvico", desc: "Osteopatía craneal, PNIE, acupuntura y recuperación posparto." },
+    ],
     tourBtn: "Tour 360°",
+    ctaLink: "Ver cómo llegar",
   },
   en: {
-    eyebrow: "Global approach",
-    heading: "We treat the whole person, never isolated symptoms",
+    eyebrow: "Whole-body care",
+    heading: "We treat the root cause of pain, never isolated symptoms",
     quote: "“With Osteopathy we restore movement where it is restricted—and life is movement.”",
     pillars: [
-      { title: "01 · Whole-Body View", desc: "Multidisciplinary team connecting structure, posture, and lifestyle." },
+      { title: "01 · Global View", desc: "Connecting spine, posture, habits, and sleep in a unified assessment." },
       { title: "02 · Clinical Rigor", desc: "Over 20 years in Torroella de Montgrí built on trust and close care." },
-      { title: "03 · Movement Is Life", desc: "Active rehabilitation and tailored exercises for lasting results." },
+      { title: "03 · Active Recovery", desc: "Lasting progress supported by tailored exercises and follow-up." },
     ],
     teamCaption: "CAT Centre multidisciplinary team · Torroella de Montgrí",
-    uniformTag: "Official uniforms v3",
-    uniformCaption: "Deep Navy, Healing Teal, and Clinical White in our clinic.",
+    conditionsEyebrow: "Conditions we treat",
+    conditionsTitle: "Lasting relief for everyday movement",
+    conditions: [
+      { title: "Back, neck & sciatica", desc: "Muscle tension, disc pain, lower-back stiffness, and chronic soreness." },
+      { title: "Sports & joint injuries", desc: "Knee, ankle, shoulder, tendinopathy, and safe return to sport." },
+      { title: "Migraines, stress & pelvic floor", desc: "Cranial osteopathy, PNIE, acupuncture, and postpartum rehab." },
+    ],
     tourBtn: "360° Tour",
+    ctaLink: "Get directions",
   },
   fr: {
     eyebrow: "Vision globale",
-    heading: "Nous traitons la personne dans sa globalité, pas un symptôme isolé",
+    heading: "Nous traitons l'origine de la douleur, pas le symptôme isolé",
     quote: "« Avec l'ostéopathie nous redonnons du mouvement là où il est restreint, et la vie c'est le mouvement. »",
     pillars: [
-      { title: "01 · Globalité", desc: "Équipe pluridisciplinaire reliant structure, posture et habitudes." },
-      { title: "02 · Rigueur et Confiance", desc: "Plus de 20 ans à Torroella de Montgrí avec un suivi humain." },
-      { title: "03 · Le Mouvement c'est la Vie", desc: "Rééducation active et exercices guidés pour des résultats durables." },
+      { title: "01 · Globalité", desc: "Nous relions colonne, posture, habitudes et sommeil dans un seul bilan." },
+      { title: "02 · Rigueur Clinique", desc: "Plus de 20 ans à Torroella de Montgrí avec un suivi humain." },
+      { title: "03 · Mouvement Actif", desc: "Des progrès durables grâce aux exercices guidés et au suivi." },
     ],
     teamCaption: "Équipe pluridisciplinaire CAT Centre · Torroella de Montgrí",
-    uniformTag: "Uniformes officiels v3",
-    uniformCaption: "Deep Navy, Healing Teal et Clinical White au cabinet.",
+    conditionsEyebrow: "Pathologies traitées",
+    conditionsTitle: "Soulagement durable au quotidien",
+    conditions: [
+      { title: "Dos, cervicales et sciatique", desc: "Tensions musculaires, douleurs discales et raideurs chroniques." },
+      { title: "Blessures sportives et articulaires", desc: "Genou, cheville, épaule, tendinites et reprise progressive." },
+      { title: "Migraines, stress et périnée", desc: "Ostéopathie crânienne, PNIE, acupuncture et post-partum." },
+    ],
     tourBtn: "Visite 360°",
+    ctaLink: "Itinéraire",
   },
 };
 
 const c = COPY[locale] ?? COPY.ca;
+const conditionIcons = [Activity, HeartPulse, Sparkles];
 ---
 
-<section class="bg-canvas pb-20 sm:pb-24">
+<section class="bg-canvas py-20 sm:py-24">
   <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-    {/* Asymmetric Healex-style About Split */}
+    {/* Asymmetric About Split */}
     <div class="grid gap-10 lg:grid-cols-[0.34fr_0.66fr] lg:items-start">
       <div class="flex flex-col items-start gap-6">
         <span class="cat-eyebrow-pill">
-          <img src="/brand/cat-isotipo-color.svg" alt="" width={16} height={16} aria-hidden="true" class="h-4 w-4" />
+          <img src="/brand/cat-isotipo-color.svg" alt="" width={16} height={16} aria-hidden="true" className="h-4 w-4" />
           {c.eyebrow}
         </span>
         <img
@@ -98,12 +125,12 @@ const c = COPY[locale] ?? COPY.ca;
           width={116}
           height={116}
           aria-hidden="true"
-          class="hidden lg:block h-28 w-28 opacity-18"
+          class="hidden lg:block h-28 w-28 opacity-16"
         />
       </div>
 
       <div class="space-y-6">
-        <h2 class="font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-navy sm:text-4xl lg:text-[2.65rem]">
+        <h2 class="font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-navy sm:text-4xl lg:text-[2.55rem]">
           {c.heading}
         </h2>
         <p class="border-l-4 border-brand pl-5 text-base sm:text-lg font-medium italic text-navy-soft">
@@ -112,7 +139,7 @@ const c = COPY[locale] ?? COPY.ca;
 
         <div class="grid gap-4 pt-2 sm:grid-cols-3">
           {c.pillars.map((p) => (
-            <article class="rounded-2xl border border-border-subtle bg-surface p-5 transition-shadow hover:shadow-md">
+            <article class="rounded-3xl border border-border-subtle bg-surface p-5 transition-shadow hover:shadow-md">
               <CheckCircle2 className="h-5 w-5 text-brand mb-3" aria-hidden="true" />
               <h3 class="font-accent text-xs font-bold uppercase tracking-wider text-navy">
                 {p.title}
@@ -124,9 +151,9 @@ const c = COPY[locale] ?? COPY.ca;
       </div>
     </div>
 
-    {/* Dual Rounded Editorial Photos */}
-    <div class="mt-12 grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
-      <figure class="cat-reveal group relative overflow-hidden rounded-[28px] border border-border-subtle bg-navy">
+    {/* High-Value Bento Row: Team Photo + Conditions Treated / Clinic Technology */}
+    <div class="mt-12 grid gap-6 lg:grid-cols-[1.18fr_0.82fr]">
+      <figure class="cat-reveal group relative overflow-hidden rounded-[32px] border border-border-subtle bg-navy">
         <img
           src="/images/hero-equip-1600.webp"
           alt={c.teamCaption}
@@ -134,41 +161,57 @@ const c = COPY[locale] ?? COPY.ca;
           height={635}
           loading="lazy"
           decoding="async"
-          class="h-72 w-full object-cover transition-transform duration-500 group-hover:scale-105 sm:h-[22rem]"
+          class="h-80 w-full object-cover transition-transform duration-500 group-hover:scale-105 sm:h-full sm:min-h-[24rem]"
         />
-        <figcaption class="absolute bottom-4 left-4 right-4 sm:right-auto rounded-full cat-glass-pill-scrolled px-4 py-2 font-accent text-xs font-bold text-white">
-          {c.teamCaption}
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
+        <figcaption class="absolute bottom-5 left-5 right-5 flex flex-wrap items-center justify-between gap-3">
+          <span class="rounded-full cat-glass-photo-card px-4 py-2 font-accent text-xs font-bold text-white">
+            {c.teamCaption}
+          </span>
         </figcaption>
       </figure>
 
-      <div class="cat-reveal group relative overflow-hidden rounded-[28px] border border-border-subtle bg-navy">
-        <img
-          src="/images/cat-uniformes-oficiales.webp"
-          alt={c.uniformCaption}
-          width={1200}
-          height={896}
-          loading="lazy"
-          decoding="async"
-          class="h-72 w-full object-cover transition-transform duration-500 group-hover:scale-105 sm:h-[22rem]"
-        />
-        <div class="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/25 to-transparent" />
-        <div class="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-white">
-          <div>
-            <p class="font-accent text-[11px] font-bold uppercase tracking-wider text-[#8CE9DF]">
-              {c.uniformTag}
-            </p>
-            <p class="mt-0.5 text-xs text-white/90">{c.uniformCaption}</p>
-          </div>
+      {/* High-Value Clinical Conditions Card (Replaces old uniforms showcase) */}
+      <div class="cat-reveal flex flex-col justify-between rounded-[32px] border border-border-subtle bg-surface p-7 sm:p-8 shadow-[0_14px_38px_rgba(13,59,102,0.06)]">
+        <div>
+          <p class="font-accent text-[11px] font-bold uppercase tracking-[0.08em] text-brand">
+            {c.conditionsEyebrow}
+          </p>
+          <h3 class="mt-2 font-display text-2xl font-extrabold leading-tight text-navy">
+            {c.conditionsTitle}
+          </h3>
+
+          <ul class="mt-6 space-y-4">
+            {c.conditions.map((cond, idx) => {
+              const Icon = conditionIcons[idx] ?? Activity;
+              return (
+                <li class="flex items-start gap-3.5 rounded-2xl bg-canvas p-4">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-sky text-brand">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p class="font-display text-sm font-extrabold text-navy">{cond.title}</p>
+                    <p class="mt-0.5 text-xs leading-relaxed text-muted">{cond.desc}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border-subtle">
           <a
-            href={BUSINESS.virtualTourUrl}
+            href={BUSINESS.googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 font-display text-xs font-bold text-navy hover:bg-brand-sky"
+            class="inline-flex items-center gap-1.5 font-display text-xs font-bold text-navy hover:text-brand"
           >
-            <Compass className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-            {c.tourBtn}
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            {c.ctaLink}
+            <ArrowUpRight className="h-4 w-4 text-brand" aria-hidden="true" />
           </a>
+          <span class="font-accent text-xs font-bold text-muted tabular-nums">
+            {BUSINESS.address.street}
+          </span>
         </div>
       </div>
     </div>

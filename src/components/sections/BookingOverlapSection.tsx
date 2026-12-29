@@ -1,13 +1,16 @@
-import { useState } from "react";
-import { ArrowUpRight, CheckCircle2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { BUSINESS } from "@/data/business";
-import { THERAPIES } from "@/data/therapies";
-import { appointmentRepository } from "@/repositories/appointment.repository";
+import { AppointmentForm } from "./AppointmentForm";
 import type { Dictionary, Locale } from "@/i18n";
 
 interface Props {
   dict: Dictionary;
   locale: Locale;
+  defaultTherapySlug?: string;
+  prefillNote?: string;
+  headingOverride?: string;
+  introOverride?: string;
+  compactTop?: boolean;
 }
 
 const LABELS: Record<
@@ -25,134 +28,87 @@ const LABELS: Record<
     cardEmail: string;
     cardCall: string;
     cardLocation: string;
-    openMaps: string;
-    whatsappDirect: string;
   }
 > = {
   ca: {
     eyebrow: "Cita prèvia · Torroella",
     heading: "A un sol missatge de començar la teva recuperació",
-    intro: "Demana dia i franja orientativa en un minut. L'equip de Pere Pallejà et confirmarà l'hora exacta per telèfon o WhatsApp.",
+    intro: "Escull especialitat, data i hora lliure en un minut. L'hora queda bloquejada automàticament i l'equip de Pere Pallejà te la confirmarà per telèfon o WhatsApp.",
     tableDay: "Dies",
     tableSchedule: "Horari d'atenció",
     closed: "Tancat",
     sunday: "Diumenge",
     formTitle: "Reserva la teva cita",
-    formSub: "Sense esperes: resposta àgil de dilluns a dissabte.",
+    formSub: "Bloqueig automàtic d'hora de dilluns a dissabte.",
     cardEmail: "Escriu-nos un correu",
     cardCall: "Truca o WhatsApp directe",
     cardLocation: "El nostre centre",
-    openMaps: "Com arribar-hi",
-    whatsappDirect: "Obrir WhatsApp",
   },
   es: {
     eyebrow: "Cita previa · Torroella",
     heading: "A un solo mensaje de empezar tu recuperación",
-    intro: "Pide día y franja orientativa en un minuto. El equipo de Pere Pallejà te confirmará la hora exacta por teléfono o WhatsApp.",
+    intro: "Elige especialidad, fecha y hora libre en un minuto. La hora se bloquea automáticamente y el equipo de Pere Pallejà te la confirmará por teléfono o WhatsApp.",
     tableDay: "Días",
     tableSchedule: "Horario de atención",
     closed: "Cerrado",
     sunday: "Domingo",
     formTitle: "Reserva tu cita",
-    formSub: "Sin esperas: respuesta ágil de lunes a sábado.",
+    formSub: "Bloqueo automático de hora de lunes a sábado.",
     cardEmail: "Escríbenos un correo",
     cardCall: "Llama o WhatsApp directo",
     cardLocation: "Nuestro centro",
-    openMaps: "Cómo llegar",
-    whatsappDirect: "Abrir WhatsApp",
   },
   en: {
     eyebrow: "Appointment · Torroella",
     heading: "Just one message away from starting recovery",
-    intro: "Pick your therapy and preferred window in under a minute. Pere Pallejà's team will confirm your exact appointment shortly.",
+    intro: "Pick your therapy, date, and an open time slot in under a minute. The slot locks automatically while Pere Pallejà's team confirms your visit.",
     tableDay: "Day",
     tableSchedule: "Opening Hours",
     closed: "Closed",
     sunday: "Sunday",
     formTitle: "Book an Appointment",
-    formSub: "Fast response Monday through Saturday.",
+    formSub: "Instant slot locking Monday through Saturday.",
     cardEmail: "Email Us Today",
     cardCall: "Call or WhatsApp",
     cardLocation: "Our Location",
-    openMaps: "Get directions",
-    whatsappDirect: "Open WhatsApp",
   },
   fr: {
     eyebrow: "Rendez-vous · Torroella",
     heading: "À un seul message de votre récupération",
-    intro: "Choisissez votre spécialité et créneau souhaité en une minute. L'équipe de Pere Pallejà vous confirmera l'horaire exact.",
+    intro: "Choisissez votre spécialité, la date et un créneau libre en une minute. Le créneau est bloqué automatiquement avant confirmation de l'équipe.",
     tableDay: "Jours",
     tableSchedule: "Horaires d'ouverture",
     closed: "Fermé",
     sunday: "Dimanche",
     formTitle: "Réserver une séance",
-    formSub: "Réponse rapide du lundi au samedi.",
+    formSub: "Créneau bloqué automatiquement du lundi au samedi.",
     cardEmail: "Envoyer un e-mail",
     cardCall: "Appeler ou WhatsApp",
     cardLocation: "Notre cabinet",
-    openMaps: "Itinéraire",
-    whatsappDirect: "Ouvrir WhatsApp",
   },
 };
 
-export function BookingOverlapSection({ dict, locale }: Props) {
+export function BookingOverlapSection({
+  dict,
+  locale,
+  defaultTherapySlug,
+  prefillNote,
+  headingOverride,
+  introOverride,
+  compactTop = false,
+}: Props) {
   const l = LABELS[locale] ?? LABELS.ca;
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [therapySlug, setTherapySlug] = useState("fisioterapia");
-  const [preferredDate, setPreferredDate] = useState("");
-  const [timeSlot, setTimeSlot] = useState(dict.appointment.slots[0]);
-  const [notes, setNotes] = useState("");
-  const [accepted, setAccepted] = useState(false);
-  const [website, setWebsite] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const selectedTherapy = THERAPIES.find((t) => t.slug === therapySlug) ?? THERAPIES[0];
-
-  const waSummary = `${BUSINESS.whatsappUrl}?text=${encodeURIComponent(
-    `Hola CAT Centre! Voldria demanar cita:\n• Teràpia: ${selectedTherapy.title[locale]}\n• Data: ${preferredDate || "Flexible"}\n• Franja: ${timeSlot}\n• Nom: ${name}\n• Tel: ${phone}${notes ? `\n• Motiu: ${notes}` : ""}`
-  )}`;
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim() || !phone.trim() || !accepted) {
-      setErrorMsg("Completa el nom, telèfon i accepta la política de privacitat.");
-      return;
-    }
-    setSubmitting(true);
-    setErrorMsg(null);
-    const res = await appointmentRepository.sendRequest({
-      name,
-      phone,
-      email,
-      therapy: selectedTherapy.title[locale],
-      preferredDate: preferredDate || "Flexible",
-      timeSlot,
-      notes,
-      locale,
-      website,
-    });
-    setSubmitting(false);
-    if (!res.ok) {
-      setErrorMsg(res.error ?? "Error enviant la sol·licitud.");
-      return;
-    }
-    setDone(true);
-  }
 
   return (
     <section
       id="cita"
-      className="relative z-20 -mt-10 rounded-t-[40px] bg-canvas pt-6 pb-20 sm:-mt-12 sm:pt-8"
+      className={`relative scroll-mt-24 bg-canvas ${compactTop ? "py-14 sm:py-16" : "py-16 sm:py-24"}`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-10">
-        {/* Elevated White Overlapping Container (Healex signature) */}
-        <div className="rounded-[32px] border border-border-subtle bg-surface p-6 sm:p-10 shadow-[0_24px_70px_rgba(13,59,102,0.09)]">
-          <div className="grid gap-10 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
-            {/* Left Column: Intro + Bordered Schedule Table */}
+        {/* Elevated Warm Alabaster Container */}
+        <div className="rounded-[28px] sm:rounded-[34px] border border-border-subtle bg-surface p-4 sm:p-8 lg:p-10 shadow-[0_24px_70px_rgba(13,59,102,0.07)]">
+          <div className="grid gap-10 lg:grid-cols-[0.84fr_1.16fr] lg:items-start">
+            {/* Left Column: Intro + Rounded Schedule Table */}
             <div className="space-y-6">
               <div>
                 <span className="cat-eyebrow-pill">
@@ -167,14 +123,16 @@ export function BookingOverlapSection({ dict, locale }: Props) {
                   {l.eyebrow}
                 </span>
                 <h2 className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight text-navy sm:text-4xl">
-                  {l.heading}
+                  {headingOverride ?? l.heading}
                 </h2>
-                <p className="mt-3 text-base leading-relaxed text-muted">{l.intro}</p>
+                <p className="mt-3 text-base leading-relaxed text-muted">
+                  {introOverride ?? l.intro}
+                </p>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-border-subtle">
+              <div className="overflow-hidden rounded-3xl border border-border-subtle bg-canvas/65">
                 <table className="w-full text-sm">
-                  <thead className="bg-canvas text-navy">
+                  <thead className="bg-surface-alt/70 text-navy">
                     <tr>
                       <th className="px-4 py-3 text-left font-accent text-xs font-bold uppercase tracking-wider">
                         {l.tableDay}
@@ -201,7 +159,7 @@ export function BookingOverlapSection({ dict, locale }: Props) {
                         {BUSINESS.schedule.saturday}
                       </td>
                     </tr>
-                    <tr className="bg-canvas/55">
+                    <tr className="bg-surface-alt/40">
                       <td className="px-4 py-3.5 font-semibold text-muted">{l.sunday}</td>
                       <td className="px-4 py-3.5 text-right">
                         <span className="inline-flex rounded-full bg-surface-alt px-3 py-0.5 font-accent text-xs font-bold text-muted">
@@ -214,187 +172,84 @@ export function BookingOverlapSection({ dict, locale }: Props) {
               </div>
             </div>
 
-            {/* Right Column: 1-View Direct Booking Panel */}
-            <div className="rounded-3xl border border-border-subtle bg-canvas p-6 sm:p-7">
+            {/* Right Column: shadcn/ui Direct Booking Panel */}
+            <div className="rounded-[24px] sm:rounded-[28px] border border-border-subtle bg-canvas p-4 sm:p-7">
               <h3 className="font-display text-2xl font-extrabold text-navy">{l.formTitle}</h3>
               <p className="mt-1 text-sm text-muted">{l.formSub}</p>
 
-              {done ? (
-                <div className="mt-6 space-y-4 rounded-2xl bg-ok-soft p-6 text-center">
-                  <CheckCircle2 className="mx-auto h-10 w-10 text-ok" aria-hidden="true" />
-                  <p className="font-display text-xl font-bold text-navy">
-                    {dict.appointment.successTitle}
-                  </p>
-                  <p className="text-sm text-muted">{dict.appointment.successDesc}</p>
-                  <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-                    <a
-                      href={waSummary}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="cat-btn-primary text-sm"
-                    >
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      {dict.appointment.whatsappFallback}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDone(false);
-                        setName("");
-                        setPhone("");
-                        setNotes("");
-                      }}
-                      className="cat-btn-tertiary text-sm"
-                    >
-                      {dict.appointment.resetBtn}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-                  <input
-                    type="text"
-                    name="website"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                    className="hidden"
-                    tabIndex={-1}
-                    autoComplete="off"
-                  />
-
-                  <div className="grid gap-3.5 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="bk-name" className="cat-label">{dict.appointment.nameLabel}</label>
-                      <input
-                        id="bk-name"
-                        type="text"
-                        required
-                        autoComplete="name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="cat-input py-2.5"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="bk-phone" className="cat-label">{dict.appointment.phoneLabel}</label>
-                      <input
-                        id="bk-phone"
-                        type="tel"
-                        required
-                        autoComplete="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="cat-input py-2.5"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3.5 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="bk-therapy" className="cat-label">{dict.appointment.therapyLabel}</label>
-                      <select
-                        id="bk-therapy"
-                        value={therapySlug}
-                        onChange={(e) => setTherapySlug(e.target.value)}
-                        className="cat-input py-2.5"
-                      >
-                        {THERAPIES.map((t) => (
-                          <option key={t.slug} value={t.slug}>{t.title[locale]}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="bk-email" className="cat-label">{dict.appointment.emailLabel}</label>
-                      <input
-                        id="bk-email"
-                        type="email"
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="cat-input py-2.5"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3.5 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="bk-date" className="cat-label">{dict.appointment.dateLabel}</label>
-                      <input
-                        id="bk-date"
-                        type="date"
-                        value={preferredDate}
-                        onChange={(e) => setPreferredDate(e.target.value)}
-                        className="cat-input py-2.5"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="bk-slot" className="cat-label">{dict.appointment.slotLabel}</label>
-                      <select
-                        id="bk-slot"
-                        value={timeSlot}
-                        onChange={(e) => setTimeSlot(e.target.value)}
-                        className="cat-input py-2.5"
-                      >
-                        {dict.appointment.slots.map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="bk-notes" className="cat-label">{dict.appointment.notesLabel}</label>
-                    <input
-                      id="bk-notes"
-                      type="text"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      className="cat-input py-2.5"
-                    />
-                  </div>
-
-                  <label className="flex items-start gap-2.5 pt-1 text-xs text-muted cursor-pointer">
-                    <input
-                      type="checkbox"
-                      required
-                      checked={accepted}
-                      onChange={(e) => setAccepted(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 accent-brand"
-                    />
-                    <span>
-                      {dict.appointment.privacyText}{" "}
-                      <a href="/politica-privacitat/" className="font-bold text-navy underline">
-                        RGPD
-                      </a>
-                    </span>
-                  </label>
-
-                  {errorMsg && (
-                    <p className="rounded-xl bg-alert-soft px-3.5 py-2 text-xs font-semibold text-alert">
-                      {errorMsg}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="group flex w-full items-center justify-between rounded-full bg-brand pl-6 pr-2 py-2 font-display text-sm font-bold text-white shadow-md transition-all hover:bg-brand-hover disabled:opacity-60 cursor-pointer"
-                  >
-                    <span>{submitting ? dict.appointment.sendingBtn : dict.appointment.submitBtn}</span>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-navy transition-transform duration-300 group-hover:rotate-45">
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  </button>
-                </form>
-              )}
+              <AppointmentForm
+                dict={dict}
+                locale={locale}
+                defaultTherapySlug={defaultTherapySlug}
+                prefillNote={prefillNote}
+                formIdPrefix={defaultTherapySlug ? `th-${defaultTherapySlug}` : "bk"}
+              />
             </div>
           </div>
 
-          {/* Bottom 3-Card Contact Strip (Healex Highlighted Center Card adapted to Healing Teal) */}
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {/* Mobile Compact Quick-Contact Bento Dock (< md) — saves ~65% vertical scroll */}
+          <div className="mt-6 space-y-2 md:hidden">
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={BUSINESS.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 rounded-2xl bg-brand px-3 py-2.5 text-surface shadow-sm active:scale-[0.99]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-brand">
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-[#E3F7F4]">
+                    WhatsApp
+                  </p>
+                  <p className="truncate font-accent text-xs font-bold tabular-nums">
+                    {BUSINESS.phoneMobileDisplay}
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href={`mailto:${BUSINESS.email}`}
+                className="flex items-center gap-2.5 rounded-2xl border border-border-subtle bg-canvas px-3 py-2.5 text-navy active:scale-[0.99]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-sky text-brand">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-muted">
+                    Email
+                  </p>
+                  <p className="truncate font-display text-xs font-bold text-navy">
+                    {BUSINESS.email}
+                  </p>
+                </div>
+              </a>
+            </div>
+
+            <a
+              href={BUSINESS.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-canvas/85 px-3.5 py-2 text-navy active:scale-[0.99]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <MapPin className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                <span className="truncate font-display text-xs font-bold">
+                  {BUSINESS.address.street}, {BUSINESS.address.town}
+                </span>
+              </span>
+              <span className="shrink-0 rounded-full bg-brand-sky px-2.5 py-0.5 font-accent text-[10px] font-bold text-brand">
+                Mapa ↗
+              </span>
+            </a>
+          </div>
+
+          {/* Desktop & Tablet 3-Card Contact Strip (md+) */}
+          <div className="mt-8 hidden gap-4 md:grid md:grid-cols-3">
             <a
               href={`mailto:${BUSINESS.email}`}
-              className="group flex items-center gap-4 rounded-2xl border border-border-subtle bg-canvas p-5 transition-colors hover:border-brand"
+              className="group flex items-center gap-4 rounded-3xl border border-border-subtle bg-canvas p-5 transition-colors hover:border-brand"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-sky text-brand">
                 <Mail className="h-5 w-5" aria-hidden="true" />
@@ -413,13 +268,13 @@ export function BookingOverlapSection({ dict, locale }: Props) {
               href={BUSINESS.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-2xl bg-brand p-5 text-white shadow-lg transition-all hover:bg-brand-hover hover:-translate-y-0.5"
+              className="group flex items-center gap-4 rounded-3xl bg-brand p-5 text-surface shadow-lg transition-all hover:bg-brand-hover hover:-translate-y-0.5"
             >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy text-white">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-brand shadow-sm transition-transform group-hover:scale-105">
                 <Phone className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="font-accent text-xs font-bold uppercase tracking-wider text-brand-sky">
+                <p className="font-accent text-xs font-bold uppercase tracking-wider text-[#E3F7F4]">
                   {l.cardCall}
                 </p>
                 <p className="font-accent text-base font-bold tabular-nums">
@@ -432,7 +287,7 @@ export function BookingOverlapSection({ dict, locale }: Props) {
               href={BUSINESS.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-2xl border border-border-subtle bg-canvas p-5 transition-colors hover:border-brand"
+              className="group flex items-center gap-4 rounded-3xl border border-border-subtle bg-canvas p-5 transition-colors hover:border-brand"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-sky text-brand">
                 <MapPin className="h-5 w-5" aria-hidden="true" />

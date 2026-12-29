@@ -6,6 +6,7 @@ import type { Dictionary, Locale } from "@/i18n";
 interface Props {
   dict: Dictionary;
   locale: Locale;
+  bookingHref?: string;
 }
 
 const PREFOOTER: Record<Locale, { title: string; sub: string; cta: string; wa: string }> = {
@@ -35,9 +36,17 @@ const PREFOOTER: Record<Locale, { title: string; sub: string; cta: string; wa: s
   },
 };
 
-export function Footer({ dict, locale }: Props) {
+const COOKIE_LINKS: Record<Locale, { policy: string; settings: string }> = {
+  ca: { policy: "Política de Cookies", settings: "Configurar cookies" },
+  es: { policy: "Política de Cookies", settings: "Configurar cookies" },
+  en: { policy: "Cookie Policy", settings: "Cookie settings" },
+  fr: { policy: "Politique de Cookies", settings: "Gérer les cookies" },
+};
+
+export function Footer({ dict, locale, bookingHref = "#cita" }: Props) {
   const year = new Date().getFullYear();
   const pf = PREFOOTER[locale] ?? PREFOOTER.ca;
+  const cl = COOKIE_LINKS[locale] ?? COOKIE_LINKS.ca;
 
   return (
     <footer className="bg-navy text-white pt-10 pb-10">
@@ -67,11 +76,11 @@ export function Footer({ dict, locale }: Props) {
             <p className="mt-3 text-sm sm:text-base text-white/80">{pf.sub}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
-                href="#cita"
-                className="group inline-flex items-center gap-2.5 rounded-full bg-brand pl-5 pr-1.5 py-1.5 font-display text-sm font-bold text-white hover:bg-brand-hover"
+                href={bookingHref}
+                className="group inline-flex items-center gap-2.5 rounded-full bg-brand pl-5 pr-1.5 py-1.5 font-display text-sm font-bold text-surface hover:bg-brand-hover"
               >
                 <span>{pf.cta}</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-navy transition-transform group-hover:rotate-45">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-brand transition-transform group-hover:rotate-45">
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </a>
@@ -103,7 +112,7 @@ export function Footer({ dict, locale }: Props) {
             <div className="flex flex-col gap-2 pt-1">
               <a
                 href={`/portal/?lang=${locale}`}
-                className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 font-accent text-xs font-bold text-[#9CECE3] hover:bg-white/20"
+                className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 font-accent text-xs font-bold text-[#D8EFEA] hover:bg-white/20"
               >
                 <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
                 {dict.footer.portalLink}
@@ -119,7 +128,7 @@ export function Footer({ dict, locale }: Props) {
           </div>
 
           <div>
-            <h2 className="font-accent text-xs font-bold uppercase tracking-wider text-brand-bright mb-4">
+            <h2 className="font-accent text-xs font-bold uppercase tracking-wider text-[#B8EAE0] mb-4">
               {dict.footer.therapiesTitle}
             </h2>
             <ul className="space-y-2 text-sm text-white/80">
@@ -134,20 +143,20 @@ export function Footer({ dict, locale }: Props) {
           </div>
 
           <div>
-            <h2 className="font-accent text-xs font-bold uppercase tracking-wider text-brand-bright mb-4">
+            <h2 className="font-accent text-xs font-bold uppercase tracking-wider text-[#B8EAE0] mb-4">
               {dict.footer.contactTitle}
             </h2>
             <ul className="space-y-3 text-sm text-white/80">
               <li className="flex items-start gap-2.5">
-                <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-[#8CE9DF]" aria-hidden="true" />
+                <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-[#B8EAE0]" aria-hidden="true" />
                 <span>
                   {BUSINESS.address.street}
                   <br />
                   {BUSINESS.address.postalCode} {BUSINESS.address.town}, {BUSINESS.address.province}
                 </span>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 shrink-0 text-[#8CE9DF]" aria-hidden="true" />
+              <li className="flex flex-wrap items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-[#B8EAE0]" aria-hidden="true" />
                 <a href={BUSINESS.phoneMobileHref} className="font-accent font-bold hover:text-white tabular-nums">
                   {BUSINESS.phoneMobileDisplay}
                 </a>
@@ -157,7 +166,7 @@ export function Footer({ dict, locale }: Props) {
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <Mail className="h-4 w-4 shrink-0 text-[#8CE9DF]" aria-hidden="true" />
+                <Mail className="h-4 w-4 shrink-0 text-[#B8EAE0]" aria-hidden="true" />
                 <a href={`mailto:${BUSINESS.email}`} className="hover:text-white break-all">
                   {BUSINESS.email}
                 </a>
@@ -166,20 +175,20 @@ export function Footer({ dict, locale }: Props) {
           </div>
 
           <div>
-            <h2 className="font-accent text-xs font-bold uppercase tracking-wider text-brand-bright mb-4">
+            <h2 className="font-accent text-xs font-bold uppercase tracking-wider text-[#B8EAE0] mb-4">
               {dict.footer.scheduleTitle}
             </h2>
-            <div className="space-y-3 rounded-2xl border border-white/15 bg-white/6 p-5 text-sm backdrop-blur-sm">
+            <div className="space-y-3 text-sm text-white/80">
               <div className="flex items-start gap-2.5">
-                <Clock className="h-4 w-4 mt-0.5 shrink-0 text-[#8CE9DF]" aria-hidden="true" />
+                <Clock className="h-4 w-4 mt-0.5 shrink-0 text-[#B8EAE0]" aria-hidden="true" />
                 <div className="space-y-2">
                   <p>
                     <span className="block text-xs text-white/65">{dict.clinic.weekdaysLabel}</span>
-                    <span className="font-accent font-bold tabular-nums">{BUSINESS.schedule.weekdays}</span>
+                    <span className="font-accent font-bold tabular-nums text-white">{BUSINESS.schedule.weekdays}</span>
                   </p>
                   <p>
                     <span className="block text-xs text-white/65">{dict.clinic.saturdayLabel}</span>
-                    <span className="font-accent font-bold tabular-nums">{BUSINESS.schedule.saturday}</span>
+                    <span className="font-accent font-bold tabular-nums text-white">{BUSINESS.schedule.saturday}</span>
                   </p>
                 </div>
               </div>
@@ -191,9 +200,17 @@ export function Footer({ dict, locale }: Props) {
           <p>
             © {year} {BUSINESS.fullName} · {BUSINESS.legalName} (NIF {BUSINESS.nif}). {dict.footer.rights}
           </p>
-          <div className="flex flex-wrap gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <a href="/avis-legal/" className="hover:text-white">{dict.footer.legalNotice}</a>
             <a href="/politica-privacitat/" className="hover:text-white">{dict.footer.privacyPolicy}</a>
+            <a href="/politica-cookies/" className="hover:text-white">{cl.policy}</a>
+            <button
+              type="button"
+              data-open-cookies
+              className="hover:text-white underline underline-offset-4 cursor-pointer"
+            >
+              {cl.settings}
+            </button>
           </div>
         </div>
       </div>

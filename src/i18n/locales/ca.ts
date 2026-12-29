@@ -6,7 +6,7 @@ export const ca: Dictionary = {
     description:
       "Centre de fisioteràpia i osteopatia a Torroella de Montgrí amb més de 20 anys d'experiència. RPG, PNIE, acupuntura, podologia i portal privat d'exercicis.",
     keywords:
-      "fisioteràpia Torroella de Montgrí, osteopatia Torroella, RPG, PNIE, hipopressius, acupuntura, podologia, CAT Centre",
+      "fisioteràpia Torroella de Montgrí, osteopatia Torroella, osteopatia miofascial, diatèrmia Winback, drenatge limfàtic manual, RPG, PNIE, abdominals hipopressius, acupuntura, podologia, entrenador personal, L'Estartit, Baix Empordà, Pere Pallejà, CAT Centre",
   },
   nav: {
     skipToContent: "Salta al contingut principal",
@@ -165,7 +165,7 @@ export const ca: Dictionary = {
     therapyLabel: "Quina especialitat busques?",
     dateLabel: "Data preferida (orientativa)",
     slotLabel: "Franja horària preferida",
-    slots: ["Matí (09:00 – 13:00)", "Migdia / Tarda (13:00 – 16:00)", "Tarda (16:00 – 19:00)", "Dissabte matí (10:00 – 14:00)"],
+    slots: ["Indiferent (09:00 – 19:00)", "Matí (09:00 – 14:00)", "Tarda (14:00 – 19:00)", "Dissabte (10:00 – 14:00)"],
     nameLabel: "Nom complet *",
     phoneLabel: "Telèfon *",
     emailLabel: "Correu electrònic (opcional)",
