@@ -17,7 +17,9 @@ import {
   Lock,
   LogOut,
   MessageCircle,
+  Phone,
   Play,
+  Star,
   TrendingUp,
 } from "lucide-react";
 import { authRepository } from "@/repositories/auth.repository";
@@ -225,6 +227,7 @@ function PatientDashboardShell({
 
   const [tab, setTab] = useState<PatientTab>("today");
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
+  const [todayZoneFilter, setTodayZoneFilter] = useState<string>("all");
   const [levelFilter, setLevelFilter] = useState<number>(0);
   const [playerOpen, setPlayerOpen] = useState(false);
   const [playerList, setPlayerList] = useState<ExerciseItem[]>([]);
@@ -272,6 +275,30 @@ function PatientDashboardShell({
     () => new Set(logs.map((l) => l.completed_date)),
     [logs]
   );
+
+  const streakDays = useMemo(() => {
+    let s = 0;
+    const d = new Date();
+    for (let i = 0; i < 30; i++) {
+      const key = format(d, "yyyy-MM-dd");
+      if (completedDateSet.has(key)) s += 1;
+      else if (i > 0) break;
+      d.setDate(d.getDate() - 1);
+    }
+    return s;
+  }, [completedDateSet]);
+
+  const latestPainScore = useMemo(() => {
+    const sorted = [...logs]
+      .filter((l) => l.pain_score !== null)
+      .sort((a, b) => b.completed_date.localeCompare(a.completed_date));
+    return sorted[0]?.pain_score ?? null;
+  }, [logs]);
+
+  const visibleTodayExercises = useMemo(() => {
+    if (todayZoneFilter === "all") return orderedExercises;
+    return orderedExercises.filter((ex) => ex.zone_id === todayZoneFilter);
+  }, [orderedExercises, todayZoneFilter]);
 
   // 7-Day strip centered ending today (Lea style, zero horizontal scroll)
   const sevenDayStrip = useMemo(() => {
@@ -517,8 +544,49 @@ function PatientDashboardShell({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0">
-        {/* Desktop-only Sticky Header (HIDDEN on mobile so ALL controls live in the Floating Glass Dock) */}
+      <SidebarInset className="min-w-0 bg-[#f4f7f9]">
+        {/* Mobile Telemedicine Top Header */}
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#e2e9ef] bg-[#f4f7f9]/92 px-4 py-3 backdrop-blur-xl lg:hidden">
+          <button
+            type="button"
+            onClick={() => setTab("profile")}
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+          >
+            <div className="relative shrink-0">
+              <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                <AvatarFallback className="bg-navy text-xs font-extrabold text-white">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-ok ring-2 ring-white" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-accent text-[10px] font-bold uppercase tracking-wider text-brand">
+                {format(new Date(), "EEEE, d MMM", { locale: DATE_LOC[locale] ?? ca })}
+              </p>
+              <p className="truncate font-display text-sm font-extrabold text-navy leading-tight">
+                {copy.welcome(profile.full_name.split(" ")[0] || profile.full_name)}
+              </p>
+            </div>
+          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageMenu
+              locale={locale}
+              onLocaleChange={onLocaleChange}
+              className="h-9 bg-white border-[#dce4ec] shadow-xs"
+            />
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dce4ec] bg-white shadow-xs">
+              <NotificationBellPopover
+                badgeCount={Math.max(0, orderedExercises.length - completedTodayIds.size) > 0 ? 1 : 0}
+                entries={bellEntries}
+                title={pc.notificationsTitle}
+                emptyText={pc.notificationsEmpty}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop-only Sticky Header */}
         <header className="sticky top-0 z-20 hidden lg:flex h-[var(--header-height)] shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/95 px-5 backdrop-blur-md">
           <div className="flex items-center gap-2 min-w-0">
             <SidebarTrigger />
@@ -620,89 +688,258 @@ function PatientDashboardShell({
           )}
 
           {tab === "today" && (
-            <div className="mx-auto max-w-5xl space-y-5">
-              {/* Compact Greeting (Heronmark / Kinroot style) */}
-              <div className="flex items-center justify-between gap-3">
+            <div className="mx-auto max-w-5xl space-y-4 sm:space-y-5">
+              {/* Desktop Compact Greeting */}
+              <div className="hidden lg:flex items-center justify-between gap-3">
                 <div>
                   <p className="font-accent text-[11px] font-extrabold uppercase tracking-wider text-brand">
                     {format(new Date(), "EEEE, d MMM", { locale: DATE_LOC[locale] ?? ca })}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">
+                  <h2 className="font-display text-3xl font-extrabold tracking-tight text-navy">
                     {copy.welcome(profile.full_name.split(" ")[0] || profile.full_name)}
                   </h2>
                 </div>
-                <img
-                  src="/brand/cat-isotipo-color.svg"
-                  alt="CAT Centre"
-                  width={36}
-                  height={36}
-                  className="h-9 w-9 lg:hidden"
-                />
               </div>
 
-              {/* HERO GRADIENT + PHOTO GLASS CARD (Motus + Kinroot synthesis) */}
-              <div className="relative overflow-hidden rounded-[32px] p-5 sm:p-7 text-white shadow-[0_24px_54px_rgba(13,59,102,0.28)]">
+              {/* 1. HEALTH-TRACKER HERO CARD (Ring + 3-Column Telemetry Strip) */}
+              <div className="relative overflow-hidden rounded-[28px] p-5 sm:p-7 text-white shadow-[0_20px_48px_rgba(13,59,102,0.22)]">
                 <img
                   src="/images/hero-massage-cat-828.webp"
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-35"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-28"
                 />
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background:
-                      "linear-gradient(125deg, rgba(13,59,102,0.96) 0%, rgba(15,82,110,0.88) 56%, rgba(0,139,123,0.72) 100%)",
+                      "linear-gradient(130deg, rgba(13,59,102,0.96) 0%, rgba(15,82,110,0.9) 56%, rgba(0,139,123,0.78) 100%)",
                   }}
                 />
-                <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-2.5 flex-1">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-accent text-[11px] font-bold text-[#B8EAE0] backdrop-blur-md">
-                      <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                      {programTitle}
-                    </span>
-                    <p className="font-display text-2xl sm:text-3xl font-extrabold leading-tight">
-                      {exercises.length > 0
-                        ? completedTodayIds.size >= exercises.length
-                          ? pc.routineDone
-                          : pc.pending(exercises.length - completedTodayIds.size, totalMinutes)
-                        : copy.noZonesTitle}
-                    </p>
-                    {remainingDays !== null && (
-                      <div className="max-w-xs space-y-1">
-                        <div className="flex justify-between text-[11px] font-semibold text-white/80 tabular-nums">
-                          <span>{pc.activeAccess}</span>
-                          <span>{pc.daysLeft(remainingDays)}</span>
+                <div className="relative z-10 space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="space-y-2 flex-1 min-w-0">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-accent text-[10px] font-bold text-[#B8EAE0] backdrop-blur-md">
+                        <Activity className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{programTitle}</span>
+                      </span>
+                      <p className="font-display text-xl sm:text-3xl font-extrabold leading-tight">
+                        {orderedExercises.length > 0
+                          ? completedTodayIds.size >= orderedExercises.length
+                            ? pc.routineDone
+                            : pc.pending(orderedExercises.length - completedTodayIds.size, totalMinutes)
+                          : copy.noZonesTitle}
+                      </p>
+                      {remainingDays !== null && (
+                        <div className="max-w-[220px] space-y-1">
+                          <div className="flex justify-between text-[10px] font-semibold text-white/80 tabular-nums">
+                            <span>{pc.activeAccess}</span>
+                            <span>{pc.daysLeft(remainingDays)}</span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                            <div
+                              className="h-full rounded-full bg-[#7be3d0]"
+                              style={{ width: `${validityPct}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-                          <div
-                            className="h-full rounded-full bg-[#7be3d0]"
-                            style={{ width: `${validityPct}%` }}
-                          />
+                      )}
+                      {orderedExercises.length > 0 && (
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            onClick={() => openPlayer(orderedExercises, nextPendingIndex)}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 font-display text-xs sm:text-sm font-extrabold text-navy shadow-md transition-transform hover:scale-[1.02] cursor-pointer"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-brand text-brand" aria-hidden="true" />
+                            {pc.startGuided}
+                          </button>
                         </div>
-                      </div>
-                    )}
-                    {orderedExercises.length > 0 && (
-                      <div className="pt-1">
-                        <button
-                          type="button"
-                          onClick={() => openPlayer(orderedExercises, nextPendingIndex)}
-                          className="inline-flex h-12 items-center gap-2 rounded-full bg-surface px-6 font-display text-sm font-extrabold text-navy shadow-lg transition-transform hover:scale-[1.02] cursor-pointer"
-                        >
-                          <Play className="h-4 w-4 fill-brand text-brand" aria-hidden="true" />
-                          {pc.startGuided}
-                        </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
+
+                    <CircularProgressRing done={completedTodayIds.size} total={orderedExercises.length} label={pc.ringToday} />
                   </div>
 
-                  <CircularProgressRing done={completedTodayIds.size} total={orderedExercises.length} label={pc.ringToday} />
+                  {/* 3-Column Health Telemetry Strip */}
+                  <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/16 bg-white/12 p-2.5 backdrop-blur-md text-center">
+                    <div>
+                      <p className="font-display text-base sm:text-lg font-extrabold tabular-nums">
+                        {streakDays}d
+                      </p>
+                      <p className="text-[10px] font-semibold text-white/75">{pc.streakLabel}</p>
+                    </div>
+                    <div className="border-x border-white/16">
+                      <p className="font-display text-base sm:text-lg font-extrabold text-[#9ff0e1] tabular-nums">
+                        {latestPainScore !== null ? `${latestPainScore}/10` : "—"}
+                      </p>
+                      <p className="text-[10px] font-semibold text-white/75">{pc.painLabel}</p>
+                    </div>
+                    <div>
+                      <p className="font-display text-base sm:text-lg font-extrabold tabular-nums">
+                        ~{totalMinutes}m
+                      </p>
+                      <p className="text-[10px] font-semibold text-white/75">{pc.durationLabel}</p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Zero-Scroll 7-Day Activity Strip (Lea style) */}
-              <div className="cat-bento-glass rounded-3xl p-4">
+              {/* 2. 4 CIRCULAR QUICK-ACTION BUTTONS */}
+              <div className="grid grid-cols-4 gap-2 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => openPlayer(orderedExercises, nextPendingIndex)}
+                  className="flex flex-col items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
+                    <Play className="h-5 w-5 fill-brand text-brand" aria-hidden="true" />
+                  </span>
+                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickTrain}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("progress")}
+                  className="flex flex-col items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
+                    <Activity className="h-5 w-5 text-navy" aria-hidden="true" />
+                  </span>
+                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickPain}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("calendar")}
+                  className="flex flex-col items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
+                    <CalendarDays className="h-5 w-5 text-brand" aria-hidden="true" />
+                  </span>
+                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickVisits}</span>
+                </button>
+                <a
+                  href={`${BUSINESS.whatsappUrl}?text=${encodeURIComponent(`Hola ${therapistName}, tengo una consulta sobre mi rutina en CAT Centre.`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-1.5"
+                >
+                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
+                    <MessageCircle className="h-5 w-5 text-ok" aria-hidden="true" />
+                  </span>
+                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickPhysio}</span>
+                </a>
+              </div>
+
+              {/* 3. VISLUME TELEMEDICINE CARD: Therapist Profile + Next Clinic Visit + Actions */}
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="cat-telemed-card rounded-[26px] p-4 space-y-3.5 md:col-span-2">
+                  <div className="flex items-center gap-3.5">
+                    <div className="relative shrink-0">
+                      <img
+                        src={therapistPhoto}
+                        alt={therapistName}
+                        width={56}
+                        height={56}
+                        className="h-14 w-14 rounded-2xl object-cover object-top border border-[#e3eaf0] shadow-xs"
+                      />
+                      <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-ok ring-2 ring-white" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-display text-base font-extrabold text-navy">
+                          {therapistName}
+                        </p>
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff5e6] px-2 py-0.5 text-[10px] font-bold text-[#9a5700]">
+                          <Star className="h-2.5 w-2.5 fill-amber text-amber" aria-hidden="true" />
+                          5.0
+                        </span>
+                      </div>
+                      <p className="truncate text-xs font-medium text-muted">{pc.physioRole}</p>
+                    </div>
+                  </div>
+
+                  {/* Next Clinic Visit Pill Box */}
+                  <div className="flex items-center gap-3 rounded-2xl border border-brand-sky-deep/70 bg-[#f1f8f6] p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand shadow-xs">
+                      <CalendarCheck2 className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-brand">
+                        {pc.nextVisit}
+                      </p>
+                      {nextAppt ? (
+                        <p className="truncate font-display text-xs sm:text-sm font-extrabold text-navy tabular-nums">
+                          {formatShortDate(nextAppt.appointment_date, locale)} · {nextAppt.appointment_time}h · {nextAppt.therapy_title}
+                        </p>
+                      ) : (
+                        <a
+                          href="/#cita"
+                          className="text-xs font-bold text-navy hover:text-brand hover:underline"
+                        >
+                          {pc.bookVisit}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Dual Telemedicine Action Pills */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={`${BUSINESS.whatsappUrl}?text=${encodeURIComponent(`Hola ${therapistName}, tengo una consulta sobre mi rutina en CAT Centre.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-xs font-bold text-white shadow-xs hover:bg-brand-hover"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      WhatsApp
+                    </a>
+                    <a
+                      href={BUSINESS.phoneLandlineHref}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#dce5ed] bg-[#f8fafc] px-4 text-xs font-bold text-navy hover:bg-brand-sky"
+                    >
+                      <Phone className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      {pc.callClinic}
+                    </a>
+                  </div>
+                </div>
+
+                {/* Mini Progress Bar Chart Card */}
+                <button
+                  type="button"
+                  onClick={() => setTab("progress")}
+                  className="cat-telemed-card rounded-[26px] p-4 text-left flex flex-col justify-between gap-3 hover:border-brand transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <div>
+                      <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-muted">
+                        {pc.activity7d}
+                      </p>
+                      <p className="mt-0.5 font-display text-lg font-extrabold text-navy tabular-nums">
+                        {logs.length} {pc.exAbbr}
+                      </p>
+                    </div>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-sky text-brand">
+                      <TrendingUp className="h-4.5 w-4.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-7 items-end gap-1.5 h-16 w-full">
+                    {sevenDayStrip.map((d) => (
+                      <div key={d.key} className="h-full rounded-full bg-[#edf1f5] flex items-end overflow-hidden">
+                        <div
+                          className="w-full rounded-full bg-gradient-to-t from-navy to-brand"
+                          style={{
+                            height: `${d.count > 0 ? Math.min(100, Math.max(28, (d.count / Math.max(1, orderedExercises.length)) * 100)) : 0}%`,
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </button>
+              </div>
+
+              {/* 4. 7-DAY SCHEDULE CAPSULE STRIP */}
+              <div className="cat-telemed-card rounded-[24px] p-3">
                 <div className="grid grid-cols-7 gap-1.5">
                   {sevenDayStrip.map((d) => (
                     <button
@@ -710,18 +947,18 @@ function PatientDashboardShell({
                       type="button"
                       onClick={() => setTab("calendar")}
                       className={cn(
-                        "flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl transition-all cursor-pointer tabular-nums",
+                        "flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-2xl transition-all cursor-pointer tabular-nums",
                         d.isToday
-                          ? "bg-navy text-surface shadow-md"
+                          ? "bg-navy text-white shadow-sm"
                           : d.done
-                          ? "bg-ok-soft text-navy border border-ok/25"
-                          : "bg-surface/80 text-muted border border-border-subtle/70"
+                          ? "bg-ok-soft text-navy border border-ok/20"
+                          : "bg-[#f8fafc] text-muted border border-[#e7edf2]"
                       )}
                     >
                       <span className="text-[10px] font-bold uppercase">{d.dayShort}</span>
-                      <span className="font-display text-base font-extrabold">{d.dayNum}</span>
+                      <span className="font-display text-sm font-extrabold">{d.dayNum}</span>
                       {d.done ? (
-                        <Check className={cn("h-3.5 w-3.5", d.isToday ? "text-[#7be3d0]" : "text-ok")} aria-hidden="true" />
+                        <Check className={cn("h-3 w-3", d.isToday ? "text-[#7be3d0]" : "text-ok")} aria-hidden="true" />
                       ) : d.scheduled ? (
                         <span className={cn("h-1.5 w-1.5 rounded-full", d.isToday ? "bg-[#7be3d0]" : "bg-brand/60")} />
                       ) : (
@@ -732,96 +969,7 @@ function PatientDashboardShell({
                 </div>
               </div>
 
-              {/* Bento Row: Therapist Card + Next Visit + Mini Chart */}
-              <div className="grid gap-4 md:grid-cols-3">
-                {/* Therapist Portrait Card (Heronmark style) */}
-                <div className="cat-bento-glass rounded-3xl p-4 flex items-center gap-3.5">
-                  <div className="relative shrink-0">
-                    <img
-                      src={therapistPhoto}
-                      alt={therapistName}
-                      width={56}
-                      height={56}
-                      className="h-14 w-14 rounded-2xl object-cover object-top border border-white shadow-sm"
-                    />
-                    <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-ok text-white ring-2 ring-surface">
-                      <Check className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-muted">
-                      {pc.yourPhysio}
-                    </p>
-                    <p className="truncate font-display text-sm font-extrabold text-navy">
-                      {therapistName}
-                    </p>
-                    <a
-                      href={`${BUSINESS.whatsappUrl}?text=${encodeURIComponent(`Hola ${therapistName}, tengo una consulta sobre mi rutina en CAT Centre.`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      {pc.consult}
-                    </a>
-                  </div>
-                </div>
-
-                {/* Next Clinic Visit Card (Kinroot / Motus style) */}
-                <div className="rounded-3xl bg-gradient-to-br from-[#12263a] to-[#1d445d] p-4 text-white flex items-center gap-3.5 shadow-md">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md">
-                    <CalendarCheck2 className="h-6 w-6 text-[#7be3d0]" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-[#B8EAE0]">
-                      {pc.nextVisit}
-                    </p>
-                    {nextAppt ? (
-                      <>
-                        <p className="truncate font-display text-sm font-extrabold tabular-nums">
-                          {formatShortDate(nextAppt.appointment_date, locale)} · {nextAppt.appointment_time}h
-                        </p>
-                        <p className="truncate text-[11px] text-white/75">{nextAppt.therapy_title}</p>
-                      </>
-                    ) : (
-                      <a
-                        href="/#cita"
-                        className="mt-0.5 inline-flex items-center gap-1 text-xs font-bold text-[#7be3d0] hover:underline"
-                      >
-                        {pc.bookVisit}
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                {/* Mini Progress Bar Chart Card */}
-                <button
-                  type="button"
-                  onClick={() => setTab("progress")}
-                  className="rounded-3xl border border-border-subtle bg-surface p-4 text-left flex flex-col justify-between gap-2 shadow-xs hover:border-brand transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center justify-between w-full">
-                    <p className="font-accent text-[10px] font-bold uppercase tracking-wider text-muted">
-                      {pc.activity7d}
-                    </p>
-                    <TrendingUp className="h-4 w-4 text-brand" aria-hidden="true" />
-                  </div>
-                  <div className="grid grid-cols-7 items-end gap-1 h-10 w-full">
-                    {sevenDayStrip.map((d) => (
-                      <div key={d.key} className="h-full rounded-full bg-surface-alt flex items-end overflow-hidden">
-                        <div
-                          className="w-full rounded-full bg-gradient-to-t from-navy to-brand"
-                          style={{
-                            height: `${d.count > 0 ? Math.min(100, Math.max(28, (d.count / Math.max(1, exercises.length)) * 100)) : 0}%`,
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </button>
-              </div>
-
-              {/* Today's Checklist (Large 52px Senior-Friendly Checkoffs) */}
+              {/* 5. TODAY'S EXERCISES (Wrapped Zone Chips + Numbered Telemedicine Cards) */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-lg font-extrabold text-navy">
@@ -836,6 +984,42 @@ function PatientDashboardShell({
                   </button>
                 </div>
 
+                {zones.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setTodayZoneFilter("all")}
+                      className={cn(
+                        "rounded-full px-3 py-1.5 font-accent text-xs font-bold cursor-pointer transition-colors",
+                        todayZoneFilter === "all"
+                          ? "bg-navy text-white"
+                          : "border border-[#dce5ed] bg-white text-navy hover:bg-brand-sky"
+                      )}
+                    >
+                      {pc.all} ({orderedExercises.length})
+                    </button>
+                    {zones.map((z) => {
+                      const zCnt = orderedExercises.filter((e) => e.zone_id === z.id).length;
+                      if (zCnt === 0) return null;
+                      return (
+                        <button
+                          key={z.id}
+                          type="button"
+                          onClick={() => setTodayZoneFilter(z.id)}
+                          className={cn(
+                            "rounded-full px-3 py-1.5 font-accent text-xs font-bold cursor-pointer transition-colors",
+                            todayZoneFilter === z.id
+                              ? "bg-navy text-white"
+                              : "border border-[#dce5ed] bg-white text-navy hover:bg-brand-sky"
+                          )}
+                        >
+                          {localizeField(z, "title", locale)} ({zCnt})
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {lockAlert && (
                   <div
                     role="alert"
@@ -846,14 +1030,15 @@ function PatientDashboardShell({
                   </div>
                 )}
 
-                {orderedExercises.length === 0 ? (
-                  <div className="cat-card p-8 text-center space-y-2">
+                {visibleTodayExercises.length === 0 ? (
+                  <div className="cat-telemed-card rounded-[26px] p-8 text-center space-y-2">
                     <p className="font-display text-lg font-bold text-navy">{copy.noZonesTitle}</p>
                     <p className="text-sm text-muted">{copy.noZonesBody}</p>
                   </div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2">
-                    {orderedExercises.map((ex, idx) => {
+                    {visibleTodayExercises.map((ex) => {
+                      const idx = orderedExercises.findIndex((item) => item.id === ex.id);
                       const done = completedTodayIds.has(ex.id);
                       const isLocked = idx > 0 && !completedTodayIds.has(orderedExercises[idx - 1].id);
                       const img = ZONE_IMAGES[ex.zone_id] || "/images/therapy-fisioterapia.webp";
@@ -861,12 +1046,12 @@ function PatientDashboardShell({
                         <article
                           key={ex.id}
                           className={cn(
-                            "flex items-center gap-3.5 rounded-3xl border p-3.5 transition-all",
+                            "cat-telemed-card flex items-center gap-3 rounded-[24px] p-3.5 transition-all",
                             done
-                              ? "border-ok/30 bg-ok-soft/65"
+                              ? "!bg-[#f2fbf7] !border-ok/25"
                               : isLocked
-                              ? "border-border-subtle/80 bg-surface-alt/55 opacity-80"
-                              : "border-border-subtle bg-surface shadow-xs hover:border-brand/60"
+                              ? "!bg-[#f4f6f8] opacity-85"
+                              : "hover:border-brand/50"
                           )}
                         >
                           <button
@@ -884,15 +1069,18 @@ function PatientDashboardShell({
                               alt=""
                               className={cn(
                                 "h-full w-full object-cover transition-transform",
-                                isLocked ? "opacity-45 grayscale" : "opacity-85 group-hover:scale-105"
+                                isLocked ? "opacity-45 grayscale" : "opacity-90 group-hover:scale-105"
                               )}
                             />
-                            <span className="absolute inset-0 flex items-center justify-center bg-navy/30">
+                            <span className="absolute inset-0 flex items-center justify-center bg-navy/25">
                               {isLocked ? (
                                 <Lock className="h-5 w-5 text-white drop-shadow" aria-hidden="true" />
                               ) : (
                                 <Play className="h-5 w-5 fill-white text-white drop-shadow" aria-hidden="true" />
                               )}
+                            </span>
+                            <span className="absolute bottom-1 right-1 rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm tabular-nums">
+                              {ex.estimated_minutes ?? 4}m
                             </span>
                           </button>
 
@@ -901,16 +1089,23 @@ function PatientDashboardShell({
                             onClick={() => openPlayer(orderedExercises, idx)}
                             className="min-w-0 flex-1 text-left cursor-pointer"
                           >
-                            <div className="flex items-center gap-1.5 mb-0.5">
-                              <span className="font-accent text-[10px] font-bold uppercase text-muted tabular-nums">
-                                #{idx + 1} · N{ex.level}
+                            <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                              <span className="rounded-md bg-[#eef3f7] px-1.5 py-0.5 font-accent text-[10px] font-bold text-navy tabular-nums">
+                                0{idx + 1} · N{ex.level}
                               </span>
-                              {isLocked && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-[10px] font-bold text-warn">
-                                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                                  {pc.lockedLabel}
-                                </span>
-                              )}
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold",
+                                  done
+                                    ? "bg-ok-soft text-ok"
+                                    : isLocked
+                                    ? "bg-warn-soft text-warn"
+                                    : "bg-brand-sky text-brand"
+                                )}
+                              >
+                                {isLocked && <Lock className="h-2.5 w-2.5" aria-hidden="true" />}
+                                {done ? pc.statusDone : isLocked ? pc.lockedLabel : pc.statusNext}
+                              </span>
                             </div>
                             <p
                               className={cn(
@@ -920,8 +1115,8 @@ function PatientDashboardShell({
                             >
                               {localizeField(ex, "title", locale)}
                             </p>
-                            <p className="mt-1 font-accent text-xs font-bold text-muted tabular-nums">
-                              {ex.custom_sets ?? 3} × {ex.custom_reps || ex.dosage || "10 reps"} · ~{ex.estimated_minutes ?? 4}m
+                            <p className="mt-0.5 font-accent text-xs font-semibold text-muted tabular-nums">
+                              {ex.custom_sets ?? 3} × {ex.custom_reps || ex.dosage || "10 reps"}
                             </p>
                           </button>
 
@@ -937,18 +1132,18 @@ function PatientDashboardShell({
                                 : "Marcar como hecho"
                             }
                             className={cn(
-                              "flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl transition-all cursor-pointer",
+                              "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-all cursor-pointer",
                               done
                                 ? "bg-ok text-white shadow-sm"
                                 : isLocked
-                                ? "border border-border-subtle bg-surface-alt text-muted"
-                                : "border-2 border-border-subtle bg-canvas text-navy hover:border-brand hover:bg-brand-sky"
+                                ? "border border-[#dde5ec] bg-[#eaeff3] text-muted"
+                                : "border-2 border-[#d5dfe8] bg-[#f8fafc] text-navy hover:border-brand hover:bg-brand-sky"
                             )}
                           >
                             {isLocked ? (
-                              <Lock className="h-5 w-5" aria-hidden="true" />
+                              <Lock className="h-4.5 w-4.5" aria-hidden="true" />
                             ) : (
-                              <Check className={cn("h-6 w-6", !done && "opacity-35")} aria-hidden="true" />
+                              <Check className={cn("h-5 w-5", !done && "opacity-40")} aria-hidden="true" />
                             )}
                           </button>
                         </article>

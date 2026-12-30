@@ -478,8 +478,51 @@ function DashboardShell({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0">
-        {/* Desktop Sticky Header (HIDDEN on mobile — all controls live inside Floating Glass Dock) */}
+      <SidebarInset className="min-w-0 bg-[#f4f7f9]">
+        {/* Mobile Telemedicine Top Header */}
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#e2e9ef] bg-[#f4f7f9]/92 px-4 py-3 backdrop-blur-xl lg:hidden">
+          <button
+            type="button"
+            onClick={() => changeTab("profile")}
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+          >
+            <div className="relative shrink-0">
+              <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                <AvatarFallback className="bg-navy text-xs font-extrabold text-white">
+                  {getInitials(profile.full_name) || "CC"}
+                </AvatarFallback>
+              </Avatar>
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-ok ring-2 ring-white" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-accent text-[10px] font-bold uppercase tracking-wider text-brand">
+                {isAdmin ? sc.panelAdmin : sc.panelWorker}
+              </p>
+              <p className="truncate font-display text-sm font-extrabold text-navy leading-tight">
+                {activeLabel}
+              </p>
+            </div>
+          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageMenu
+              locale={locale}
+              onLocaleChange={onLocaleChange}
+              className="h-9 bg-white border-[#dce4ec] shadow-xs"
+            />
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dce4ec] bg-white shadow-xs">
+              <NotificationBellPopover
+                badgeCount={pendingAppointments}
+                entries={bellEntries}
+                title={sc.notifications}
+                emptyText={sc.allClearText}
+                actionLabel={sc.openCalendar}
+                onAction={() => changeTab("calendar")}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Sticky Header */}
         <header className="sticky top-0 z-20 hidden lg:flex h-[var(--header-height)] shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/90 px-5 backdrop-blur-md">
           <div className="flex items-center gap-2 min-w-0">
             <SidebarTrigger />
@@ -551,7 +594,7 @@ function DashboardShell({
           </div>
         </header>
 
-        <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-3 pt-4 pb-28 sm:px-5 lg:p-6">
+        <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-3.5 pt-4 pb-28 sm:px-5 lg:p-6">
           {loadError && (
             <p className="mb-4 rounded-2xl border border-alert-border bg-alert-soft px-4 py-3 text-sm font-semibold text-alert">
               {loadError}

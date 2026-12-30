@@ -210,7 +210,7 @@ export function PatientProgressView({
           )}
         </div>
 
-        <div className="cat-bento-glass rounded-3xl p-5">
+        <div className="cat-telemed-card rounded-[24px] p-5">
           <Activity className="h-5 w-5 text-brand" aria-hidden="true" />
           <p className="mt-2 font-display text-3xl font-extrabold text-navy tabular-nums">
             {logs.length}
@@ -218,7 +218,7 @@ export function PatientProgressView({
           <p className="text-xs font-bold text-muted">{c.exercisesDone}</p>
         </div>
 
-        <div className="cat-bento-glass rounded-3xl p-5">
+        <div className="cat-telemed-card rounded-[24px] p-5">
           <Flame className="h-5 w-5 text-amber" aria-hidden="true" />
           <p className="mt-2 font-display text-3xl font-extrabold text-navy tabular-nums">
             {uniqueDays}
@@ -316,7 +316,7 @@ export function PatientProgressView({
       </div>
 
       {/* 1-Tap Daily Pain Check-In (Kinroot style) */}
-      <div className="cat-bento-glass rounded-3xl p-5 space-y-4">
+      <div className="cat-telemed-card rounded-[26px] p-5 space-y-4">
         <div>
           <h3 className="font-display text-base font-extrabold text-navy">
             {c.checkinTitle}

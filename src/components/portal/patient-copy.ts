@@ -40,6 +40,18 @@ export interface PatientShellCopy {
   langChanged: (lang: string) => string;
   painSavedToast: (score: number) => string;
   profileUpdatedToast: string;
+  // Telemedicine + Health Tracker mobile widgets
+  quickTrain: string;
+  quickPain: string;
+  quickVisits: string;
+  quickPhysio: string;
+  physioRole: string;
+  callClinic: string;
+  streakLabel: string;
+  painLabel: string;
+  durationLabel: string;
+  statusDone: string;
+  statusNext: string;
 }
 
 export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
@@ -81,6 +93,17 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     langChanged: (lang) => `Idioma canviat a ${lang}`,
     painSavedToast: (score) => `Registre de molèstia (${score}/10) enviat al teu fisioterapeuta.`,
     profileUpdatedToast: "Perfil actualitzat correctament.",
+    quickTrain: "Entrenar",
+    quickPain: "Dolor EVA",
+    quickVisits: "Cites",
+    quickPhysio: "El meu Fisio",
+    physioRole: "Fisioterapeuta · CAT Centre",
+    callClinic: "Trucar",
+    streakLabel: "Ratxa",
+    painLabel: "Dolor EVA",
+    durationLabel: "Durada",
+    statusDone: "Completat",
+    statusNext: "En curs",
   },
   es: {
     myApp: "Mi App",
@@ -120,6 +143,17 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     langChanged: (lang) => `Idioma cambiado a ${lang}`,
     painSavedToast: (score) => `Registro de molestia (${score}/10) enviado a tu fisioterapeuta.`,
     profileUpdatedToast: "Perfil actualizado correctamente.",
+    quickTrain: "Entrenar",
+    quickPain: "Dolor EVA",
+    quickVisits: "Citas",
+    quickPhysio: "Mi Fisio",
+    physioRole: "Fisioterapeuta · CAT Centre",
+    callClinic: "Llamar",
+    streakLabel: "Racha",
+    painLabel: "Dolor EVA",
+    durationLabel: "Duración",
+    statusDone: "Completado",
+    statusNext: "En curso",
   },
   en: {
     myApp: "My App",
@@ -159,6 +193,17 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     langChanged: (lang) => `Language changed to ${lang}`,
     painSavedToast: (score) => `Pain check-in (${score}/10) shared with your physiotherapist.`,
     profileUpdatedToast: "Profile updated successfully.",
+    quickTrain: "Train",
+    quickPain: "Pain VAS",
+    quickVisits: "Visits",
+    quickPhysio: "My Physio",
+    physioRole: "Physiotherapist · CAT Centre",
+    callClinic: "Call",
+    streakLabel: "Streak",
+    painLabel: "Pain VAS",
+    durationLabel: "Duration",
+    statusDone: "Completed",
+    statusNext: "Up next",
   },
   fr: {
     myApp: "Mon App",
@@ -198,5 +243,16 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     langChanged: (lang) => `Langue changée en ${lang}`,
     painSavedToast: (score) => `Suivi de gêne (${score}/10) envoyé à votre kiné.`,
     profileUpdatedToast: "Profil mis à jour avec succès.",
+    quickTrain: "S'entraîner",
+    quickPain: "Douleur",
+    quickVisits: "RDV",
+    quickPhysio: "Mon Kiné",
+    physioRole: "Kinésithérapeute · CAT Centre",
+    callClinic: "Appeler",
+    streakLabel: "Série",
+    painLabel: "Douleur",
+    durationLabel: "Durée",
+    statusDone: "Terminé",
+    statusNext: "À faire",
   },
 };

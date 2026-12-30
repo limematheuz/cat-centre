@@ -213,7 +213,7 @@ export function PatientCalendarView({
       </div>
 
       {/* Zero-Scroll 7-Column Calendar Card */}
-      <div className="cat-bento-glass rounded-3xl p-4 sm:p-6 space-y-3">
+      <div className="cat-telemed-card rounded-[26px] p-4 sm:p-6 space-y-3">
         <div className="grid grid-cols-7 text-center">
           {c.weekHdr.map((wd, i) => (
             <span

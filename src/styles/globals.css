@@ -592,29 +592,54 @@ dialog:modal {
   overflow: visible;
 }
 
-/* Mobile Floating Apple-Glass Dock (translucent, specular edge, zero neon) */
+/* Mobile Floating Revolut Liquid-Glass Dock (smoky translucent capsule, 3D convex active pill, zero neon) */
 .cat-mobile-dock {
-  background: rgba(18, 40, 62, 0.44);
-  backdrop-filter: blur(34px) saturate(190%);
-  -webkit-backdrop-filter: blur(34px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: linear-gradient(180deg, rgba(28, 34, 48, 0.72) 0%, rgba(16, 20, 30, 0.84) 100%);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 12px 34px rgba(7, 24, 42, 0.18);
+    inset 0 1px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.08),
+    0 16px 40px rgba(10, 22, 40, 0.28);
 }
 
-/* Bento Soft Glass Surface */
+.cat-mobile-dock-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.38),
+    0 4px 12px rgba(0, 0, 0, 0.24);
+}
+
+.cat-mobile-dock-menu {
+  background: linear-gradient(180deg, rgba(30, 35, 48, 0.86) 0%, rgba(18, 21, 30, 0.93) 100%);
+  backdrop-filter: blur(38px) saturate(185%);
+  -webkit-backdrop-filter: blur(38px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 24px 56px rgba(8, 18, 34, 0.42);
+}
+
+/* Luminous Light-Theme Telemedicine Cards */
 .cat-bento-glass {
-  background: linear-gradient(145deg, rgba(250, 248, 244, 0.94) 0%, rgba(227, 243, 239, 0.55) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(220, 213, 201, 0.85);
-  box-shadow: 0 12px 32px rgba(13, 59, 102, 0.06);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(220, 228, 236, 0.95);
+  box-shadow: 0 10px 30px rgba(13, 59, 102, 0.055);
+}
+
+.cat-telemed-card {
+  background: #ffffff;
+  border: 1px solid rgba(216, 226, 235, 0.9);
+  box-shadow: 0 8px 26px rgba(13, 59, 102, 0.05);
 }
 
 .cat-bento-hero {
   background: linear-gradient(135deg, #0d3b66 0%, #11526e 52%, #008b7b 100%);
-  box-shadow: 0 20px 46px rgba(13, 59, 102, 0.24);
+  box-shadow: 0 20px 46px rgba(13, 59, 102, 0.22);
 }
 
 dialog::backdrop {
