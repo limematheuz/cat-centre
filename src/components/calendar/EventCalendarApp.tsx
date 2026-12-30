@@ -224,7 +224,7 @@ export function EventCalendarApp({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-6.25rem)] min-h-[600px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-xs">
+    <div className={`cat-calendar flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-xs ${view === "month" ? "" : view === "week" ? "cat-week-panel" : "h-[calc(100dvh-6.25rem)] min-h-[600px]"}`}>
       {/* Toolbar (matches shadcnuikit.com/dashboard/apps/calendar) */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
@@ -366,6 +366,10 @@ export function EventCalendarApp({
         )}
         {view === "week" && (
           <WeekView
+            onSelectDay={(day) => {
+              setCurrentDate(day);
+              setView("day");
+            }}
             currentDate={currentDate}
             items={allItems}
             onSelectSlot={openCreate}

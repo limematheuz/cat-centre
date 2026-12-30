@@ -129,7 +129,7 @@ export function AppointmentsPanel({
     }
   }
 
-  async function handleCreateManual(e: React.FormEvent) {
+  async function handleCreateManual(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!newDate || !newName.trim() || !newPhone.trim()) {
       setCreateError("Completa fecha, nombre y teléfono (o 'BLOQUEO').");

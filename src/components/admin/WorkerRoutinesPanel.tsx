@@ -7,13 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { BodyZone, ExerciseItem, StaffRoutinePatientRow } from "@/lib/types";
 import type { IssuedCredentials } from "./CredentialsDialog";
 import { PatientAssignmentsDialog } from "./PatientAssignmentsDialog";
@@ -62,7 +56,7 @@ export function WorkerRoutinesPanel({
     setCreateOpen(true);
   }
 
-  async function handleCreatePatient(e: React.FormEvent) {
+  async function handleCreatePatient(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setCreating(true);
     setErrorMsg(null);
@@ -110,9 +104,7 @@ export function WorkerRoutinesPanel({
   const filtered = patients.filter((p) => {
     const q = search.trim().toLowerCase();
     const matchesSearch =
-      !q ||
-      p.full_name.toLowerCase().includes(q) ||
-      p.login_code.toLowerCase().includes(q);
+      !q || p.full_name.toLowerCase().includes(q) || p.login_code.toLowerCase().includes(q);
     if (!matchesSearch) return false;
     const expired = !p.is_active || isExpired(p.expires_at);
     if (filter === "active") return !expired;
@@ -124,11 +116,10 @@ export function WorkerRoutinesPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-display text-2xl font-extrabold text-navy">
-            Pacientes y rutinas
-          </h2>
+          <h2 className="font-display text-2xl font-extrabold text-navy">Pacientes y rutinas</h2>
           <p className="text-sm text-muted">
-            Da de alta nuevos pacientes, personaliza sus ejercicios (series, reps y días) y revisa su progreso y dolor.
+            Da de alta nuevos pacientes, personaliza sus ejercicios (series, reps y días) y revisa su progreso
+            y dolor.
           </p>
         </div>
         <Button onClick={openCreate} className="shrink-0">
@@ -173,91 +164,62 @@ export function WorkerRoutinesPanel({
         </div>
       </div>
 
-      <div className="cat-card overflow-hidden">
-        <div className="cat-table-wrapper" role="region" aria-label="Pacientes para rutinas" tabIndex={0}>
-          <table className="cat-table">
-            <thead>
-              <tr>
-                <th>Paciente</th>
-                <th>Estado acceso</th>
-                <th>Progreso 7d</th>
-                <th>Rutina asignada</th>
-                <th>Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-sm text-muted">
-                    No hay pacientes que coincidan con este filtro.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((p) => {
-                  const expired = isExpired(p.expires_at);
-                  const zonesCount = new Set(
-                    p.assignments
-                      .map((a) => exercises.find((e) => e.id === a.exercise_id)?.zone_id)
-                      .filter(Boolean)
-                  ).size;
-                  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-                  const weekLogs = (p.recentLogs ?? []).filter((l) => l.completed_date >= weekAgo);
-                  const activeDays = new Set(weekLogs.map((l) => l.completed_date)).size;
-                  const latestPain =
-                    (p.recentLogs ?? []).find((l) => l.pain_score !== null)?.pain_score ?? null;
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        {!filtered.length && <p className="cat-card p-5 text-muted">No hay pacientes con este filtro.</p>}
+        {filtered.map((p) => {
+          const expired = isExpired(p.expires_at);
+          const zonesCount = new Set(
+            p.assignments.map((a) => exercises.find((e) => e.id === a.exercise_id)?.zone_id).filter(Boolean),
+          ).size;
+          const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+          const weekLogs = (p.recentLogs ?? []).filter((l) => l.completed_date >= weekAgo);
+          const activeDays = new Set(weekLogs.map((l) => l.completed_date)).size;
+          const latestPain = (p.recentLogs ?? []).find((l) => l.pain_score !== null)?.pain_score ?? null;
 
-                  return (
-                    <tr key={p.id}>
-                      <th>
-                        <p className="font-display font-bold text-navy">{p.full_name}</p>
-                        <p className="font-mono text-xs text-brand break-all">{p.login_code}</p>
-                      </th>
-                      <td data-label="Estado">
-                        {!p.is_active ? (
-                          <Badge variant="alert">En pausa</Badge>
-                        ) : expired ? (
-                          <Badge variant="warn">
-                            Caducado ({formatShortDate(p.expires_at, "es")})
-                          </Badge>
-                        ) : (
-                          <Badge variant="ok">
-                            Activo hasta {formatShortDate(p.expires_at, "es")}
-                          </Badge>
-                        )}
-                      </td>
-                      <td data-label="Progreso 7d">
-                        <div className="flex flex-col gap-1 items-end sm:items-start">
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-navy tabular-nums">
-                            <Activity className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                            {activeDays} días activos
-                          </span>
-                          {latestPain !== null ? (
-                            <Badge variant={latestPain >= 6 ? "alert" : latestPain >= 4 ? "warn" : "ok"}>
-                              Dolor {latestPain}/10
-                            </Badge>
-                          ) : (
-                            <span className="text-[11px] text-muted">Sin registros</span>
-                          )}
-                        </div>
-                      </td>
-                      <td data-label="Rutina">
-                        <Badge variant="sky" className="tabular-nums">
-                          {p.assignments.length} ejercicios ({zonesCount} zonas)
-                        </Badge>
-                      </td>
-                      <td data-label="Acción">
-                        <Button size="sm" onClick={() => setAssigningPatient(p)}>
-                          <Dumbbell className="h-3.5 w-3.5" aria-hidden="true" />
-                          Editar rutina
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+          return (
+            <article className="cat-card grid grid-cols-2 items-center gap-3 p-5" key={p.id}>
+              <div className="col-span-2">
+                <p className="font-display font-bold text-navy">{p.full_name}</p>
+                <p className="font-mono text-xs text-brand break-all">{p.login_code}</p>
+              </div>
+              <div className="col-span-2">
+                {!p.is_active ? (
+                  <Badge variant="alert">En pausa</Badge>
+                ) : expired ? (
+                  <Badge variant="warn">Caducado ({formatShortDate(p.expires_at, "es")})</Badge>
+                ) : (
+                  <Badge variant="ok">Activo hasta {formatShortDate(p.expires_at, "es")}</Badge>
+                )}
+              </div>
+              <div>
+                <div className="flex flex-col gap-1 items-start">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-navy tabular-nums">
+                    <Activity className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                    {activeDays} días activos
+                  </span>
+                  {latestPain !== null ? (
+                    <Badge variant={latestPain >= 6 ? "alert" : latestPain >= 4 ? "warn" : "ok"}>
+                      Dolor {latestPain}/10
+                    </Badge>
+                  ) : (
+                    <span className="text-[11px] text-muted">Sin registros</span>
+                  )}
+                </div>
+              </div>
+              <div>
+                <Badge variant="sky" className="tabular-nums">
+                  {p.assignments.length} ejercicios ({zonesCount} zonas)
+                </Badge>
+              </div>
+              <div className="col-span-2">
+                <Button className="w-full rounded-full bg-navy" onClick={() => setAssigningPatient(p)}>
+                  <Dumbbell className="h-3.5 w-3.5" aria-hidden="true" />
+                  Editar rutina
+                </Button>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       {/* Create Patient Modal (Worker) */}
@@ -266,7 +228,8 @@ export function WorkerRoutinesPanel({
           <DialogHeader>
             <DialogTitle>Alta rápida de paciente</DialogTitle>
             <DialogDescription>
-              El paciente quedará dado de alta por 2 meses (pago pendiente para revisión de dirección) y se abrirá su rutina.
+              El paciente quedará dado de alta por 2 meses (pago pendiente para revisión de dirección) y se
+              abrirá su rutina.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreatePatient} className="space-y-4">
@@ -276,7 +239,14 @@ export function WorkerRoutinesPanel({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="wp-code">Correo o usuario *</Label>
-              <Input id="wp-code" required placeholder="ej. paciente@gmail.com" value={loginCode} onChange={(e) => setLoginCode(e.target.value)} className="font-mono text-sm" />
+              <Input
+                id="wp-code"
+                required
+                placeholder="ej. paciente@gmail.com"
+                value={loginCode}
+                onChange={(e) => setLoginCode(e.target.value)}
+                className="font-mono text-sm"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="wp-phone">Teléfono (WhatsApp)</Label>
@@ -286,7 +256,14 @@ export function WorkerRoutinesPanel({
               <Label htmlFor="wp-pw">Contraseña inicial</Label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Input id="wp-pw" type={showPw ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} className="font-mono text-sm pr-10" />
+                  <Input
+                    id="wp-pw"
+                    type={showPw ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="font-mono text-sm pr-10"
+                  />
                   <button
                     type="button"
                     translate="no"
@@ -299,7 +276,11 @@ export function WorkerRoutinesPanel({
                     <EyeOff className={showPw ? "h-4 w-4" : "hidden"} aria-hidden="true" />
                   </button>
                 </div>
-                <button type="button" onClick={() => setPassword(generateClientPassword())} className="cat-btn-tertiary shrink-0 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPassword(generateClientPassword())}
+                  className="cat-btn-tertiary shrink-0 text-xs"
+                >
                   Generar
                 </button>
               </div>
@@ -310,7 +291,9 @@ export function WorkerRoutinesPanel({
               </p>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setCreateOpen(false)} className="cat-btn-tertiary text-sm">Cancelar</button>
+              <button type="button" onClick={() => setCreateOpen(false)} className="cat-btn-tertiary text-sm">
+                Cancelar
+              </button>
               <button type="submit" disabled={creating} className="cat-btn-primary text-sm">
                 {creating ? "Creando..." : "Crear y asignar rutina"}
               </button>

@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
-import { Download, Share, Smartphone, CheckCircle2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Download, Share, CheckCircle2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/data/therapies";
 
@@ -32,7 +26,7 @@ const COPY: Record<
   ca: {
     title: "Instal·la l'App al mòbil",
     subtitle: "Obre els teus exercicis amb 1 sol toc des de la pantalla d'inici.",
-    installBtn: "Descarregar App",
+    installBtn: "Instal·la l’aplicació",
     installed: "App instal·lada",
     iosTitle: "Instal·lar a iPhone / iPad",
     iosStep1: "1. Toca la icona Compartir (quadrat amb fletxa cap amunt) a Safari.",
@@ -41,9 +35,9 @@ const COPY: Record<
     close: "Entès",
   },
   es: {
-    title: "Instala la App en tu móvil",
-    subtitle: "Abre tus ejercicios con 1 solo toque desde la pantalla de inicio.",
-    installBtn: "Descargar App",
+    title: "Instala CAT Centre",
+    subtitle: "Accede directamente al portal desde tu dispositivo.",
+    installBtn: "Instalar aplicación",
     installed: "App instalada",
     iosTitle: "Instalar en iPhone / iPad",
     iosStep1: "1. Pulsa el icono Compartir (cuadrado con flecha hacia arriba) en Safari.",
@@ -75,47 +69,51 @@ const COPY: Record<
   },
 };
 
+declare global {
+  interface Window {
+    catInstallPrompt?: BeforeInstallPromptEvent;
+    catInstalled?: boolean;
+  }
+}
+
+const browserGuide = {
+  es: "Abre el menú del navegador y busca «Instalar aplicación» o «Añadir a pantalla de inicio». Si no aparece, abre el portal en Chrome o Edge.",
+  ca: "Obre el menú del navegador i cerca «Instal·la l’aplicació» o «Afegeix a la pantalla d’inici». Si no apareix, obre el portal a Chrome o Edge.",
+  en: "Open the browser menu and choose Install app or Add to Home Screen. If unavailable, open the portal in Chrome or Edge.",
+  fr: "Dans le menu du navigateur, choisissez Installer l’application ou Ajouter à l’écran d’accueil. Si nécessaire, ouvrez le portail dans Chrome ou Edge.",
+};
+
 export function usePwaInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
-  const [iosGuideOpen, setIosGuideOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   useEffect(() => {
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      Boolean((window.navigator as unknown as { standalone?: boolean }).standalone);
-    setIsInstalled(standalone);
-
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-    };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+      Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+    setIsInstalled(standalone || !!window.catInstalled);
+    const onInstalled = () => setIsInstalled(true);
     window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
 
   async function triggerInstall() {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === "accepted") {
-        setIsInstalled(true);
-        setDeferredPrompt(null);
+    if (isInstalled) return;
+    const prompt = window.catInstallPrompt;
+    if (prompt) {
+      window.catInstallPrompt = undefined;
+      try {
+        await prompt.prompt();
+        if ((await prompt.userChoice).outcome === "accepted") setIsInstalled(true);
+        return;
+      } catch {
+        // The browser can invalidate an offer after navigation.
       }
-      return;
     }
-    setIosGuideOpen(true);
+    setGuideOpen(true);
   }
 
-  return { isInstalled, iosGuideOpen, setIosGuideOpen, triggerInstall };
+  return { isInstalled, guideOpen, setGuideOpen, triggerInstall };
 }
 
 export function PwaInstallBanner({
@@ -130,7 +128,12 @@ export function PwaInstallBanner({
   onAfterTrigger?: () => void;
 }) {
   const c = COPY[locale] ?? COPY.ca;
-  const { isInstalled, iosGuideOpen, setIosGuideOpen, triggerInstall } = usePwaInstall();
+  const { isInstalled, guideOpen, setGuideOpen, triggerInstall } = usePwaInstall();
+
+  const ios =
+    typeof navigator !== "undefined" &&
+    (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
   if (isInstalled && compact && !menuItem) {
     return (
@@ -147,8 +150,8 @@ export function PwaInstallBanner({
         <button
           type="button"
           onClick={() => {
-            triggerInstall();
-            onAfterTrigger?.();
+            if (window.catInstallPrompt || isInstalled) onAfterTrigger?.();
+            void triggerInstall();
           }}
           className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-white/90 hover:bg-white/12 hover:text-white transition-colors cursor-pointer"
         >
@@ -173,9 +176,8 @@ export function PwaInstallBanner({
       ) : (
         <div className="cat-bento-glass relative overflow-hidden rounded-3xl p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy text-surface shadow-sm">
-              <Smartphone className="h-6 w-6 text-[#89d6f8]" aria-hidden="true" />
-            </span>
+            <img src="/brand/cat-isotipo-color.svg" alt="" width={48} height={48}
+              className="size-12 shrink-0 rounded-2xl bg-brand-sky p-2" />
             <div>
               <p className="font-display text-base font-extrabold text-navy">{c.title}</p>
               <p className="text-xs text-muted">{c.subtitle}</p>
@@ -195,27 +197,31 @@ export function PwaInstallBanner({
         </div>
       )}
 
-      <Dialog open={iosGuideOpen} onOpenChange={setIosGuideOpen}>
+      <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Share className="h-5 w-5 text-brand" aria-hidden="true" />
-              {c.iosTitle}
+              {ios ? c.iosTitle : c.installBtn}
             </DialogTitle>
             <DialogDescription>{c.subtitle}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2 text-sm text-navy">
-            <p className="rounded-2xl bg-canvas p-3.5 font-semibold border border-border-subtle">
-              {c.iosStep1}
-            </p>
-            <p className="rounded-2xl bg-canvas p-3.5 font-semibold border border-border-subtle">
-              {c.iosStep2}
-            </p>
-            <p className="rounded-2xl bg-brand-sky p-3.5 font-semibold border border-brand-sky-deep">
-              {c.iosStep3}
-            </p>
-          </div>
-          <Button onClick={() => setIosGuideOpen(false)} className="w-full h-11">
+          {ios ? (
+            <div className="space-y-3 py-2 text-sm text-navy">
+              <p className="rounded-2xl bg-canvas p-3.5 font-semibold border border-border-subtle">
+                {c.iosStep1}
+              </p>
+              <p className="rounded-2xl bg-canvas p-3.5 font-semibold border border-border-subtle">
+                {c.iosStep2}
+              </p>
+              <p className="rounded-2xl bg-brand-sky p-3.5 font-semibold border border-brand-sky-deep">
+                {c.iosStep3}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-navy">{browserGuide[locale]}</p>
+          )}
+          <Button onClick={() => setGuideOpen(false)} className="w-full h-11">
             {c.close}
           </Button>
         </DialogContent>

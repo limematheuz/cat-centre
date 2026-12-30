@@ -11,7 +11,7 @@ export interface PatientShellCopy {
   viewByZones: string;
   startGuided: string;
   routineDone: string;
-  pending: (n: number, min: number) => string;
+  pending: (n: number) => string;
   activeAccess: string;
   daysLeft: (n: number) => string;
   myZones: string;
@@ -66,7 +66,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     viewByZones: "Veure per zones →",
     startGuided: "Començar rutina guiada",
     routineDone: "Rutina completada avui!",
-    pending: (n, min) => `${n} pendents · ~${min} min`,
+    pending: (n) => `${n} pendents`,
     activeAccess: "Accés actiu",
     daysLeft: (n) => `${n} dies restants`,
     myZones: "Les meves zones assignades",
@@ -101,7 +101,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     callClinic: "Trucar",
     streakLabel: "Ratxa",
     painLabel: "Dolor EVA",
-    durationLabel: "Durada",
+    durationLabel: "Temps previst",
     statusDone: "Completat",
     statusNext: "En curs",
   },
@@ -116,7 +116,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     viewByZones: "Ver por zonas →",
     startGuided: "Empezar rutina guiada",
     routineDone: "¡Rutina completada hoy!",
-    pending: (n, min) => `${n} pendientes · ~${min} min`,
+    pending: (n) => `${n} pendientes`,
     activeAccess: "Acceso activo",
     daysLeft: (n) => `${n} días restantes`,
     myZones: "Mis zonas asignadas",
@@ -151,7 +151,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     callClinic: "Llamar",
     streakLabel: "Racha",
     painLabel: "Dolor EVA",
-    durationLabel: "Duración",
+    durationLabel: "Tiempo previsto",
     statusDone: "Completado",
     statusNext: "En curso",
   },
@@ -166,7 +166,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     viewByZones: "View by zones →",
     startGuided: "Start guided routine",
     routineDone: "Routine completed today!",
-    pending: (n, min) => `${n} left · ~${min} min`,
+    pending: (n) => `${n} left`,
     activeAccess: "Active access",
     daysLeft: (n) => `${n} days left`,
     myZones: "My assigned zones",
@@ -201,7 +201,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     callClinic: "Call",
     streakLabel: "Streak",
     painLabel: "Pain VAS",
-    durationLabel: "Duration",
+    durationLabel: "Planned time",
     statusDone: "Completed",
     statusNext: "Up next",
   },
@@ -216,7 +216,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     viewByZones: "Voir par zones →",
     startGuided: "Démarrer la routine guidée",
     routineDone: "Routine terminée aujourd'hui !",
-    pending: (n, min) => `${n} restants · ~${min} min`,
+    pending: (n) => `${n} restants`,
     activeAccess: "Accès actif",
     daysLeft: (n) => `${n} jours restants`,
     myZones: "Mes zones assignées",
@@ -251,7 +251,7 @@ export const PATIENT_COPY: Record<Locale, PatientShellCopy> = {
     callClinic: "Appeler",
     streakLabel: "Série",
     painLabel: "Douleur",
-    durationLabel: "Durée",
+    durationLabel: "Durée prévue",
     statusDone: "Terminé",
     statusNext: "À faire",
   },

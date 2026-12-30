@@ -1,26 +1,21 @@
 import { useEffect, useState } from "react";
 import {
-  AlertTriangle,
   Check,
+  Play,
+  Pause,
+  ExternalLink,
+  LoaderCircle,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Download,
-  FileText,
-  Lock,
   MessageCircle,
   Sparkles,
 } from "lucide-react";
 import { localizeField } from "@/lib/auth-identifier";
 import { parseVideoEmbedUrl } from "@/lib/video-embed";
-import { portalRepository } from "@/repositories/portal.repository";
+import { ZONE_IMAGES } from "./zone-images";
+import { ExercisePdf } from "./ExercisePdf";
 import { BUSINESS } from "@/data/business";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { ExerciseItem } from "@/lib/types";
@@ -45,13 +40,9 @@ const LABELS: Record<
     note: string;
     painTitle: string;
     painHint: string;
-    doneBtn: string;
     doneToday: string;
-    savedNext: string;
     alertPhysio: string;
     viewPdf: string;
-    downloadPdf: string;
-    lockedNextWarning: string;
     nextUnlockedToast: string;
     allDoneToast: string;
   }
@@ -63,13 +54,9 @@ const LABELS: Record<
     note: "Nota del teu fisioterapeuta",
     painTitle: "Com notes la molèstia? (0 = cap dolor, 10 = fort)",
     painHint: "El teu fisio ho veurà abans de la propera sessió.",
-    doneBtn: "Exercici completat!",
     doneToday: "Fet avui",
-    savedNext: "Completat! Passant al següent...",
     alertPhysio: "Em fa mal? Avisar al fisio",
     viewPdf: "Veure PDF explicatiu",
-    downloadPdf: "Descarregar PDF",
-    lockedNextWarning: "Has de completar aquest entrenament abans de passar al següent.",
     nextUnlockedToast: "Exercici completat! Següent desbloquejat.",
     allDoneToast: "Rutina completada avui! Excel·lent feina.",
   },
@@ -80,13 +67,9 @@ const LABELS: Record<
     note: "Nota de tu fisioterapeuta",
     painTitle: "¿Cómo notas la molestia? (0 = sin dolor, 10 = fuerte)",
     painHint: "Tu fisio lo verá antes de la próxima sesión.",
-    doneBtn: "¡Ejercicio completado!",
     doneToday: "Hecho hoy",
-    savedNext: "¡Completado! Pasando al siguiente...",
     alertPhysio: "¿Me duele? Avisar al fisio",
     viewPdf: "Ver PDF explicativo",
-    downloadPdf: "Descargar PDF",
-    lockedNextWarning: "Debes completar este entrenamiento antes de pasar al siguiente.",
     nextUnlockedToast: "¡Ejercicio completado! Siguiente desbloqueado.",
     allDoneToast: "¡Rutina completada hoy! Excelente trabajo.",
   },
@@ -97,13 +80,9 @@ const LABELS: Record<
     note: "Your physiotherapist note",
     painTitle: "Pain check-in (0 = none, 10 = strong)",
     painHint: "Your physio reads this before your next visit.",
-    doneBtn: "Mark exercise done!",
     doneToday: "Done today",
-    savedNext: "Saved! Moving to next...",
     alertPhysio: "Too painful? Message physio",
     viewPdf: "View PDF guide",
-    downloadPdf: "Download PDF",
-    lockedNextWarning: "You must complete this exercise before moving to the next one.",
     nextUnlockedToast: "Exercise completed! Next exercise unlocked.",
     allDoneToast: "Routine completed today! Great work.",
   },
@@ -114,17 +93,103 @@ const LABELS: Record<
     note: "Note de votre kiné",
     painTitle: "Niveau de gêne (0 = aucune, 10 = forte)",
     painHint: "Votre kiné le verra avant la prochaine séance.",
-    doneBtn: "Exercice terminé !",
     doneToday: "Fait aujourd'hui",
-    savedNext: "Enregistré ! Exercice suivant...",
     alertPhysio: "Douleur ? Prévenir le kiné",
     viewPdf: "Voir le guide PDF",
-    downloadPdf: "Télécharger PDF",
-    lockedNextWarning: "Vous devez terminer cet exercice avant de passer au suivant.",
     nextUnlockedToast: "Exercice terminé ! Suivant débloqué.",
     allDoneToast: "Routine terminée aujourd'hui ! Bravo.",
   },
 };
+
+const controls = {
+  es: {
+    exercise: "Ejercicio",
+    start: "Iniciar",
+    pause: "Pausar",
+    resume: "Reanudar",
+    previous: "Anterior",
+    next: "Siguiente",
+    finish: "Completar",
+    advance: "Completar y seguir",
+    close: "Cerrar",
+    saveError: "No se pudo guardar. Inténtalo de nuevo.",
+  },
+  ca: {
+    exercise: "Exercici",
+    start: "Inicia",
+    pause: "Pausa",
+    resume: "Reprèn",
+    previous: "Anterior",
+    next: "Següent",
+    finish: "Completa",
+    advance: "Completa i continua",
+    close: "Tanca",
+    saveError: "No s’ha pogut desar. Torna-ho a provar.",
+  },
+  en: {
+    exercise: "Exercise",
+    start: "Start",
+    pause: "Pause",
+    resume: "Resume",
+    previous: "Previous",
+    next: "Next",
+    finish: "Complete",
+    advance: "Complete and continue",
+    close: "Close",
+    saveError: "Could not save. Try again.",
+  },
+  fr: {
+    exercise: "Exercice",
+    start: "Démarrer",
+    pause: "Pause",
+    resume: "Reprendre",
+    previous: "Précédent",
+    next: "Suivant",
+    finish: "Terminer",
+    advance: "Terminer et continuer",
+    close: "Fermer",
+    saveError: "Enregistrement impossible. Réessayez.",
+  },
+};
+
+function ExerciseTimer({ locale }: { locale: Locale }) {
+  const c = controls[locale];
+  const [started, setStarted] = useState<number | null>(null);
+  const [accumulated, setAccumulated] = useState(0);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (started === null) return;
+    const interval = window.setInterval(() => setNow(performance.now()), 250);
+    return () => window.clearInterval(interval);
+  }, [started]);
+  const running = started !== null;
+  const seconds = Math.floor((accumulated + (running ? now - started : 0)) / 1000);
+  const label = running ? c.pause : accumulated ? c.resume : c.start;
+  const Icon = running ? Pause : Play;
+  return (
+    <button
+      type="button"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#e6f7f5] px-3 py-2 font-accent text-xs font-bold text-navy"
+      onClick={() => {
+        const time = performance.now();
+        if (running) {
+          setAccumulated(accumulated + time - started);
+          setStarted(null);
+        } else {
+          setNow(time);
+          setStarted(time);
+        }
+      }}
+    >
+      <Icon className="size-3 fill-current" aria-hidden="true" />
+      <span className="tabular-nums" role="timer">
+        {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}
+      </span>
+      <span className="hidden min-[380px]:inline">{label}</span>
+      <span className="sr-only min-[380px]:hidden">{label}</span>
+    </button>
+  );
+}
 
 export function GuidedExercisePlayer({
   open,
@@ -139,15 +204,13 @@ export function GuidedExercisePlayer({
   const [index, setIndex] = useState(startIndex);
   const [pain, setPain] = useState(2);
   const [saving, setSaving] = useState(false);
-  const [skipWarning, setSkipWarning] = useState<string | null>(null);
-  const [pdfPreview, setPdfPreview] = useState<{ title: string; url: string } | null>(null);
-  const [pdfLoading, setPdfLoading] = useState(false);
+  const c = controls[locale];
+  const last = index === exercises.length - 1;
 
   useEffect(() => {
     if (open) {
       setIndex(Math.min(Math.max(0, startIndex), Math.max(0, exercises.length - 1)));
       setPain(2);
-      setSkipWarning(null);
     }
   }, [open, startIndex, exercises.length]);
 
@@ -156,6 +219,13 @@ export function GuidedExercisePlayer({
   if (!ex) return null;
 
   const video = parseVideoEmbedUrl(ex.video_url);
+  const videoId = video.embedUrl && new URL(video.embedUrl).pathname.split("/").pop();
+  const watchUrl =
+    video.provider === "youtube"
+      ? `https://www.youtube.com/watch?v=${videoId}`
+      : `https://vimeo.com/${videoId}`;
+  // The owner of this demo video has disabled embedded playback.
+  const externalOnly = video.provider === "youtube" && videoId === "4BOTvaRaDjI";
   const title = localizeField(ex, "title", locale);
   const rawInstructions = localizeField(ex, "instructions", locale);
   const steps = rawInstructions
@@ -163,26 +233,24 @@ export function GuidedExercisePlayer({
     .map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim())
     .filter(Boolean);
   const isDone = completedIds.has(ex.id);
-  const progressPct = Math.round(((index + 1) / exercises.length) * 100);
 
   const waPainUrl = `${BUSINESS.whatsappUrl}?text=${encodeURIComponent(
-    `Hola CAT Centre, estoy haciendo el ejercicio "${title}" y noto una molestia de ${pain}/10. ¿Debo ajustarlo o parar?`
+    `Hola CAT Centre, estoy haciendo el ejercicio "${title}" y noto una molestia de ${pain}/10. ¿Debo ajustarlo o parar?`,
   )}`;
 
-  async function handleOpenPdf() {
-    if (!ex.pdf_storage_path) return;
-    setPdfLoading(true);
-    try {
-      const signed = await portalRepository.createPdfSignedUrl(ex.pdf_storage_path, 900);
-      setPdfPreview({ title: ex.pdf_filename || title, url: signed });
-    } finally {
-      setPdfLoading(false);
-    }
+  function navigate(next: number) {
+    setPain(2);
+    setIndex(next);
   }
 
   async function handleFinish() {
+    if (isDone) {
+      if (last) onOpenChange(false);
+      else navigate(index + 1);
+      return;
+    }
     setSaving(true);
-    setSkipWarning(null);
+
     try {
       await onComplete(ex.id, pain);
       if (index < exercises.length - 1) {
@@ -191,7 +259,7 @@ export function GuidedExercisePlayer({
           description: localizeField(exercises[index + 1], "title", locale),
           tone: "success",
         });
-        setIndex((i) => i + 1);
+        navigate(index + 1);
       } else {
         notify({
           title: l.allDoneToast,
@@ -199,128 +267,154 @@ export function GuidedExercisePlayer({
         });
         onOpenChange(false);
       }
+    } catch {
+      notify({ title: c.saveError, tone: "error" });
     } finally {
       setSaving(false);
     }
   }
 
-  function handleNextClick() {
-    if (index >= exercises.length - 1) return;
-    if (!isDone) {
-      setSkipWarning(l.lockedNextWarning);
-      notify({
-        title: l.lockedNextWarning,
-        description: title,
-        tone: "warning",
-      });
-      return;
-    }
-    setSkipWarning(null);
-    setIndex((i) => Math.min(exercises.length - 1, i + 1));
-  }
-
   return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[94dvh] w-[min(96vw,780px)] max-w-none flex-col gap-0 overflow-hidden p-0 rounded-[28px]">
-          {/* Header with Progress Bar */}
-          <DialogHeader className="border-b border-border-subtle bg-surface px-5 py-4">
-            <div className="flex items-center justify-between pr-8">
-              <span className="inline-flex rounded-full bg-brand-sky px-3 py-1 font-accent text-xs font-extrabold text-navy tabular-nums">
-                {index + 1} {l.of} {exercises.length}
-              </span>
-              <span className="inline-flex items-center gap-1 font-accent text-xs font-bold text-muted tabular-nums">
-                <Clock className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                ~{ex.estimated_minutes ?? 4} min
-              </span>
-            </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-alt">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-navy to-brand transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!saving) onOpenChange(value);
+      }}
+    >
+      <DialogContent className="cat-player flex h-[min(94dvh,940px)] w-[min(96vw,680px)] max-w-none flex-col gap-0 overflow-hidden rounded-[26px] border-0 bg-white p-0 [&>button]:top-4 [&>button]:right-4 [&>button]:bg-[#f4f8fa] [&>button]:text-navy">
+        <DialogHeader className="shrink-0 gap-3 bg-white px-5 pb-4 pt-4 sm:px-7">
+          <div className="flex items-center justify-between gap-1 pr-9">
+            <DialogDescription className="font-accent text-xs font-bold text-navy">
+              {c.exercise} {index + 1} {l.of} {exercises.length}
+            </DialogDescription>
+            <ExerciseTimer key={ex.id} locale={locale} />
+          </div>
+          <div className="flex gap-1" aria-hidden="true">
+            {exercises.map((item, i) => (
+              <span
+                key={item.id}
+                className={cn(
+                  "h-1 flex-1 rounded-full",
+                  i === index ? "bg-navy" : completedIds.has(item.id) ? "bg-brand" : "bg-[#e6edf3]",
+                )}
               />
-            </div>
-            <DialogTitle className="mt-2 text-xl sm:text-2xl leading-tight">
-              {title}
-            </DialogTitle>
-          </DialogHeader>
+            ))}
+          </div>
+          <DialogTitle className="font-display text-xl leading-tight tracking-tight text-navy sm:text-2xl">
+            {title}
+          </DialogTitle>
+        </DialogHeader>
 
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5 bg-canvas">
-            {/* Video Player */}
-            {video.embedUrl && (
-              <div className="aspect-video w-full overflow-hidden rounded-3xl border border-border-subtle bg-navy shadow-md">
+        <div
+          key={ex.id}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#f4f8fa] px-4 py-4 sm:px-6"
+        >
+          <div className="overflow-hidden rounded-[22px] bg-navy text-white">
+            {externalOnly ? (
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group relative isolate flex aspect-[2.4] items-center justify-center overflow-hidden"
+              >
+                <img
+                  src={ZONE_IMAGES[ex.zone_id] || "/images/therapy-fisioterapia.webp"}
+                  alt=""
+                  className="absolute inset-0 -z-10 size-full object-cover opacity-65 transition-transform group-hover:scale-105"
+                />
+                <span className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-navy shadow-sm">
+                  <Play className="size-4 fill-current" />
+                  {
+                    {
+                      ca: "Veure a YouTube",
+                      es: "Ver en YouTube",
+                      fr: "Voir sur YouTube",
+                      en: "Watch on YouTube",
+                    }[locale]
+                  }
+                  <ExternalLink size={14} />
+                </span>
+              </a>
+            ) : (
+              video.embedUrl && (
                 <iframe
                   src={video.embedUrl}
                   title={title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
-                  className="h-full w-full border-0"
+                  className="aspect-video w-full border-0"
                 />
-              </div>
+              )
             )}
-
-            {/* Big Senior-Friendly Sets & Reps Card */}
-            <div className="cat-bento-hero rounded-3xl p-5 text-white flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
               <div>
-                <p className="font-accent text-[11px] font-bold uppercase tracking-wider text-[#B8EAE0]">
+                <p className="font-accent text-[11px] font-bold uppercase tracking-wider text-[#bce2da]">
                   {l.setsReps}
                 </p>
-                <p className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tabular-nums">
-                  {ex.custom_sets ?? 3} series × {ex.custom_reps || ex.dosage || "10 reps"}
+                <p className="mt-1 font-display text-xl font-extrabold tabular-nums">
+                  {ex.custom_sets ?? 3}{" "}
+                  {locale === "fr"
+                    ? "séries"
+                    : locale === "ca"
+                      ? "sèries"
+                      : locale === "en"
+                        ? "sets"
+                        : "series"}{" "}
+                  × {ex.custom_reps || ex.dosage || "10 reps"}
                 </p>
               </div>
-              {isDone && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-sm font-bold text-white backdrop-blur-md">
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  {l.doneToday}
-                </span>
-              )}
-            </div>
-
-            {/* Therapist Note */}
-            {ex.patient_note && (
-              <div className="flex items-start gap-3 rounded-2xl border border-amber/35 bg-terracotta-soft px-4 py-3.5 text-sm text-navy">
-                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-terracotta-dark" aria-hidden="true" />
-                <div>
-                  <p className="font-accent text-[11px] font-bold uppercase tracking-wider text-terracotta-dark">
-                    {l.note}
-                  </p>
-                  <p className="mt-0.5 font-semibold">{ex.patient_note}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Numbered Coaching Cues (01, 02, 03 — Kinroot style, large readable text) */}
-            <div className="rounded-3xl border border-border-subtle bg-surface p-5 space-y-3">
-              <p className="font-accent text-xs font-extrabold uppercase tracking-wider text-muted">
-                {l.instructions}
-              </p>
-              <ol className="divide-y divide-border-subtle">
-                {(steps.length > 0 ? steps : [rawInstructions]).map((step, i) => (
-                  <li key={i} className="flex items-start gap-3.5 py-3 first:pt-1 last:pb-1">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-sky font-accent text-xs font-extrabold text-navy tabular-nums">
-                      0{i + 1}
-                    </span>
-                    <p className="text-base leading-relaxed text-ink font-medium">{step}</p>
-                  </li>
-                ))}
-              </ol>
-              {ex.pdf_storage_path && (
-                <button
-                  type="button"
-                  disabled={pdfLoading}
-                  onClick={handleOpenPdf}
-                  className="cat-btn-tertiary mt-2 w-full sm:w-auto h-11 text-sm"
+              {video.embedUrl && !externalOnly && (
+                <a
+                  className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-2 text-xs font-bold hover:bg-white/20"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={watchUrl}
                 >
-                  <FileText className="h-4 w-4 text-brand" aria-hidden="true" />
-                  {pdfLoading ? "..." : l.viewPdf}
-                </button>
+                  {video.provider === "youtube" ? "YouTube" : "Vimeo"} <ExternalLink size={13} />
+                </a>
               )}
             </div>
+          </div>
 
-            {/* Tactile 0–10 Pain / Comfort Scale (Motus/Kinroot style) */}
-            <div className="rounded-3xl border border-border-subtle bg-surface p-5 space-y-3">
+          {/* Therapist Note */}
+          {ex.patient_note && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber/35 bg-terracotta-soft px-4 py-3.5 text-sm text-navy">
+              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-terracotta-dark" aria-hidden="true" />
+              <div>
+                <p className="font-accent text-[11px] font-bold uppercase tracking-wider text-terracotta-dark">
+                  {l.note}
+                </p>
+                <p className="mt-0.5 font-semibold">{ex.patient_note}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Numbered Coaching Cues (01, 02, 03 — Kinroot style, large readable text) */}
+          <div className="rounded-[22px] bg-white p-5 space-y-3">
+            <p className="font-display text-base font-extrabold text-navy">{l.instructions}</p>
+            <ol className="divide-y divide-[#e6edf3]">
+              {(steps.length > 0 ? steps : [rawInstructions]).map((step, i) => (
+                <li key={i} className="flex items-start gap-3.5 py-3 first:pt-1 last:pb-1">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-sky font-accent text-xs font-extrabold text-navy tabular-nums">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <p className="text-base leading-relaxed text-ink font-medium">{step}</p>
+                </li>
+              ))}
+            </ol>
+            {ex.pdf_storage_path && (
+              <ExercisePdf path={ex.pdf_storage_path} title={l.viewPdf} locale={locale} />
+            )}
+          </div>
+
+          {isDone ? (
+            <p className="flex items-center gap-2 rounded-2xl bg-brand-sky p-4 font-bold text-navy">
+              <Check size={18} />
+              {l.doneToday}
+            </p>
+          ) : (
+            /* Tactile 0–10 Pain / Comfort Scale (Motus/Kinroot style) */
+            <div className="rounded-[22px] bg-white p-5 space-y-3">
               <div>
                 <p className="font-display text-sm font-extrabold text-navy">{l.painTitle}</p>
                 <p className="text-xs text-muted">{l.painHint}</p>
@@ -333,15 +427,12 @@ export function GuidedExercisePlayer({
                       key={n}
                       type="button"
                       onClick={() => setPain(n)}
+                      aria-pressed={selected}
                       className={cn(
-                        "flex h-11 items-center justify-center rounded-xl font-accent text-sm font-extrabold transition-all cursor-pointer tabular-nums",
+                        "flex h-11 items-center justify-center rounded-full font-accent text-sm font-bold text-navy cursor-pointer tabular-nums",
                         selected
-                          ? n >= 7
-                            ? "bg-alert text-surface shadow-sm ring-2 ring-alert/40"
-                            : n >= 4
-                            ? "bg-amber text-surface shadow-sm ring-2 ring-amber/40"
-                            : "bg-ok text-surface shadow-sm ring-2 ring-ok/40"
-                          : "border border-border-subtle bg-canvas text-navy hover:bg-brand-sky"
+                          ? "bg-brand-sky shadow-[inset_0_0_0_2px_#008b7b]"
+                          : "bg-[#f4f8fa] hover:bg-brand-sky",
                       )}
                     >
                       {n}
@@ -350,103 +441,44 @@ export function GuidedExercisePlayer({
                 })}
               </div>
             </div>
-          </div>
+          )}
+        </div>
 
-          {/* Sticky Senior-Friendly Action Footer */}
-          <div className="border-t border-border-subtle bg-surface px-4 py-3.5 sm:px-6 space-y-2.5">
-            {skipWarning && (
-              <div
-                role="alert"
-                className="flex items-center gap-2 rounded-2xl border border-amber/40 bg-warn-soft px-3.5 py-2.5 text-xs font-bold text-warn"
-              >
-                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{skipWarning}</span>
-              </div>
-            )}
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={index === 0}
-                onClick={() => {
-                  setSkipWarning(null);
-                  setIndex((i) => Math.max(0, i - 1));
-                }}
-                aria-label="Anterior"
-                className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-border-subtle bg-canvas text-navy disabled:opacity-35 cursor-pointer"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-
+        <div className="shrink-0 border-t border-[#e6edf3] bg-white px-4 pb-2 pt-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            {index > 0 && (
               <button
                 type="button"
                 disabled={saving}
-                onClick={handleFinish}
-                className="cat-btn-primary h-13 flex-1 rounded-2xl text-base shadow-md"
+                onClick={() => navigate(index - 1)}
+                aria-label={c.previous}
+                className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#e6edf3] text-navy hover:bg-brand-sky"
               >
-                <Check className="h-5 w-5" aria-hidden="true" />
-                {saving ? l.savedNext : l.doneBtn}
+                <ChevronLeft size={21} />
               </button>
-
-              <button
-                type="button"
-                disabled={index === exercises.length - 1}
-                onClick={handleNextClick}
-                aria-label="Siguiente"
-                className={cn(
-                  "flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border disabled:opacity-35 cursor-pointer transition-colors",
-                  index < exercises.length - 1 && !isDone
-                    ? "border-amber/45 bg-warn-soft/70 text-warn"
-                    : "border-border-subtle bg-canvas text-navy"
-                )}
-              >
-                {index < exercises.length - 1 && !isDone ? (
-                  <Lock className="h-4.5 w-4.5" aria-hidden="true" />
-                ) : (
-                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            <a
-              href={waPainUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-bold text-alert hover:bg-alert-soft"
-            >
-              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              {l.alertPhysio}
-            </a>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Non-clipping Shadcn PDF Preview Dialog */}
-      <Dialog open={Boolean(pdfPreview)} onOpenChange={(o) => !o && setPdfPreview(null)}>
-        <DialogContent className="flex h-[88dvh] w-[min(96vw,940px)] max-w-none flex-col gap-0 overflow-hidden p-0">
-          <DialogHeader className="flex-row items-center justify-between border-b border-border-subtle px-5 py-3.5 pr-12">
-            <DialogTitle className="truncate text-base">{pdfPreview?.title}</DialogTitle>
-            {pdfPreview && (
-              <a
-                href={pdfPreview.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cat-btn-tertiary shrink-0 py-1.5 px-3 text-xs"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                {l.downloadPdf}
-              </a>
             )}
-          </DialogHeader>
-          {pdfPreview && (
-            <iframe
-              src={pdfPreview.url}
-              title={pdfPreview.title}
-              className="w-full flex-1 border-0 bg-canvas"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleFinish}
+              className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-navy px-3 py-2 font-display text-sm font-bold text-white hover:bg-[#1b4965] disabled:opacity-70"
+            >
+              {saving ? <LoaderCircle className="size-5 animate-spin" /> : !isDone && <Check size={18} />}
+              {isDone ? (last ? c.close : c.next) : last ? c.finish : c.advance}
+              {!last && <ChevronRight className="size-4 text-[#bce2da]" />}
+            </button>
+          </div>
+          <a
+            href={waPainUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 flex min-h-9 w-full items-center justify-center gap-1.5 rounded-full text-xs font-bold text-navy hover:bg-brand-sky"
+          >
+            <MessageCircle className="size-4 text-brand-hover" aria-hidden="true" />
+            {l.alertPhysio}
+          </a>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,3 +1,5 @@
+import { RoutineDays, motto } from "./PortalDetails";
+import { ZONE_IMAGES, teamPortrait } from "./zone-images";
 import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { format, subDays } from "date-fns";
 import { ca, enGB, es, fr } from "date-fns/locale";
@@ -19,7 +21,6 @@ import {
   MessageCircle,
   Phone,
   Play,
-  Star,
   TrendingUp,
 } from "lucide-react";
 import { authRepository } from "@/repositories/auth.repository";
@@ -65,7 +66,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LanguageMenu } from "@/components/ui/language-menu";
 import {
   type BellEntry,
   NotificationBellPopover,
@@ -90,25 +90,6 @@ import { PATIENT_COPY } from "./patient-copy";
 type PatientTab = "today" | "routine" | "calendar" | "progress" | "profile";
 
 const DATE_LOC = { ca, es, en: enGB, fr };
-
-const ZONE_IMAGES: Record<string, string> = {
-  cervicals: "/images/therapy-osteopatia.webp",
-  lumbars: "/images/therapy-fisioterapia.webp",
-  dorsals: "/images/therapy-rpg.webp",
-  genoll: "/images/therapy-entrenador-personal.webp",
-  turmell: "/images/therapy-podologia.webp",
-  esquena: "/images/clinic-manual-vertical.webp",
-  canell: "/images/therapy-acupuntura.webp",
-};
-
-const THERAPIST_PHOTOS: Record<string, string> = {
-  "Pere Pallejà": "/images/team-pere.webp",
-  Elena: "/images/team-elena.webp",
-  Patrícia: "/images/team-patricia.webp",
-  Albert: "/images/team-albert.webp",
-  Laura: "/images/team-laura.webp",
-  Frederic: "/images/team-frederic.webp",
-};
 
 const TAB_LABELS: Record<Locale, Record<PatientTab, string>> = {
   ca: {
@@ -165,15 +146,15 @@ function CircularProgressRing({
   const offset = circ * (1 - pct);
 
   return (
-    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+    <div className="relative flex cat-ring size-[clamp(6rem,30vw,10rem)] shrink-0 items-center justify-center">
       <svg className="h-full w-full -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
-        <circle cx="42" cy="42" r={r} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="8" />
+        <circle cx="42" cy="42" r={r} fill="none" stroke="#fff" strokeWidth="8" />
         <circle
           cx="42"
           cy="42"
           r={r}
           fill="none"
-          stroke="#7be3d0"
+          stroke="#008b7b" data-ring=""
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={circ}
@@ -228,6 +209,7 @@ function PatientDashboardShell({
   const [tab, setTab] = useState<PatientTab>("today");
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   const [todayZoneFilter, setTodayZoneFilter] = useState<string>("all");
+  const [byDay,setByDay] = useState(false);
   const [levelFilter, setLevelFilter] = useState<number>(0);
   const [playerOpen, setPlayerOpen] = useState(false);
   const [playerList, setPlayerList] = useState<ExerciseItem[]>([]);
@@ -260,14 +242,13 @@ function PatientDashboardShell({
   const firstAssign = assignments[0];
   const programTitle = firstAssign?.program_title || "Plan de Recuperación Activa";
   const therapistName = firstAssign?.therapist_name || "Pere Pallejà";
-  const therapistPhoto = THERAPIST_PHOTOS[therapistName] || "/images/team-pere.webp";
+  const therapistPhoto = teamPortrait(therapistName) || "/images/hero-equip-828.webp";
   const scheduledDays =
     firstAssign?.scheduled_days && firstAssign.scheduled_days.length > 0
       ? firstAssign.scheduled_days
       : [1, 2, 3, 4, 5];
 
   const remainingDays = getRemainingDays(profile.expires_at);
-  const validityPct = remainingDays !== null ? Math.min(100, Math.max(4, Math.round((remainingDays / 60) * 100))) : 100;
   const totalMinutes = orderedExercises.reduce((s, ex) => s + (ex.estimated_minutes ?? 4), 0);
   const nextAppt = appointments[0] ?? null;
 
@@ -357,7 +338,7 @@ function PatientDashboardShell({
         await portalRepository.unlogExerciseCompletion(profile.id, ex.id, todayIso);
         notify({
           title: localizeField(ex, "title", locale),
-          description: pc.pending(orderedExercises.length - completedTodayIds.size + 1, totalMinutes),
+          description: pc.pending(orderedExercises.length - completedTodayIds.size + 1),
           tone: "info",
         });
       } else {
@@ -422,7 +403,7 @@ function PatientDashboardShell({
     if (orderedExercises.length > 0) {
       out.push({
         id: "today-status",
-        title: leftCount === 0 ? pc.routineDone : pc.pending(leftCount, totalMinutes),
+        title: leftCount === 0 ? pc.routineDone : pc.pending(leftCount),
         description:
           leftCount > 0
             ? localizeField(orderedExercises[nextPendingIndex], "title", locale)
@@ -445,7 +426,6 @@ function PatientDashboardShell({
     orderedExercises,
     completedTodayIds,
     nextPendingIndex,
-    totalMinutes,
     remainingDays,
     locale,
     pc,
@@ -544,7 +524,7 @@ function PatientDashboardShell({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0 bg-[#f4f7f9]">
+      <SidebarInset className="h-dvh min-w-0 bg-[#f4f7f9] lg:h-[calc(100dvh-1rem)]">
         {/* Mobile Telemedicine Top Header */}
         <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#e2e9ef] bg-[#f4f7f9]/92 px-4 py-3 backdrop-blur-xl lg:hidden">
           <button
@@ -570,11 +550,6 @@ function PatientDashboardShell({
             </div>
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            <LanguageMenu
-              locale={locale}
-              onLocaleChange={onLocaleChange}
-              className="h-9 bg-white border-[#dce4ec] shadow-xs"
-            />
             <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dce4ec] bg-white shadow-xs">
               <NotificationBellPopover
                 badgeCount={Math.max(0, orderedExercises.length - completedTodayIds.size) > 0 ? 1 : 0}
@@ -613,7 +588,6 @@ function PatientDashboardShell({
               emptyText={pc.notificationsEmpty}
             />
 
-            <LanguageMenu locale={locale} onLocaleChange={onLocaleChange} />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -655,7 +629,7 @@ function PatientDashboardShell({
         </header>
 
         {/* Main Bento Canvas — extra bottom padding on mobile for Floating Glass Dock */}
-        <div className="flex-1 overflow-y-auto px-4 pt-5 pb-28 sm:px-6 lg:p-8 min-w-0">
+        <div key={tab} data-view={tab} className="cat-dashboard min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-28 sm:px-6 lg:p-8 min-w-0">
           {tab === "profile" && (
             <div className="space-y-5">
               <ProfilePanel
@@ -701,138 +675,63 @@ function PatientDashboardShell({
                 </div>
               </div>
 
-              {/* 1. HEALTH-TRACKER HERO CARD (Ring + 3-Column Telemetry Strip) */}
-              <div className="relative overflow-hidden rounded-[28px] p-5 sm:p-7 text-white shadow-[0_20px_48px_rgba(13,59,102,0.22)]">
-                <img
-                  src="/images/hero-massage-cat-828.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-28"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(130deg, rgba(13,59,102,0.96) 0%, rgba(15,82,110,0.9) 56%, rgba(0,139,123,0.78) 100%)",
-                  }}
-                />
-                <div className="relative z-10 space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="space-y-2 flex-1 min-w-0">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-accent text-[10px] font-bold text-[#B8EAE0] backdrop-blur-md">
-                        <Activity className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{programTitle}</span>
-                      </span>
-                      <p className="font-display text-xl sm:text-3xl font-extrabold leading-tight">
-                        {orderedExercises.length > 0
-                          ? completedTodayIds.size >= orderedExercises.length
-                            ? pc.routineDone
-                            : pc.pending(orderedExercises.length - completedTodayIds.size, totalMinutes)
-                          : copy.noZonesTitle}
-                      </p>
-                      {remainingDays !== null && (
-                        <div className="max-w-[220px] space-y-1">
-                          <div className="flex justify-between text-[10px] font-semibold text-white/80 tabular-nums">
-                            <span>{pc.activeAccess}</span>
-                            <span>{pc.daysLeft(remainingDays)}</span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-                            <div
-                              className="h-full rounded-full bg-[#7be3d0]"
-                              style={{ width: `${validityPct}%` }}
-                            />
-                          </div>
-                        </div>
+              {/* 4. 7-DAY SCHEDULE CAPSULE STRIP */}
+              <div className="cat-week mb-4">
+                <div className="grid grid-cols-7 gap-1.5">
+                  {sevenDayStrip.map((d) => (
+                    <button
+                      key={d.key}
+                      type="button"
+                      onClick={() => setTab("calendar")}
+                      className={cn(
+                        "flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl transition-all cursor-pointer tabular-nums",
+                        d.isToday
+                          ? "bg-navy text-white shadow-sm"
+                          : d.done
+                          ? "bg-white text-navy shadow-xs"
+                          : "text-muted"
                       )}
-                      {orderedExercises.length > 0 && (
-                        <div className="pt-1">
-                          <button
-                            type="button"
-                            onClick={() => openPlayer(orderedExercises, nextPendingIndex)}
-                            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 font-display text-xs sm:text-sm font-extrabold text-navy shadow-md transition-transform hover:scale-[1.02] cursor-pointer"
-                          >
-                            <Play className="h-3.5 w-3.5 fill-brand text-brand" aria-hidden="true" />
-                            {pc.startGuided}
-                          </button>
-                        </div>
+                    >
+                      <span className="text-[10px] font-bold uppercase">{d.dayShort}</span>
+                      <span className="font-display text-sm font-extrabold">{d.dayNum}</span>
+                      {d.done ? (
+                        <Check className={cn("h-3 w-3", d.isToday ? "text-[#7be3d0]" : "text-brand-hover")} aria-hidden="true" />
+                      ) : d.scheduled ? (
+                        <span className={cn("h-1.5 w-1.5 rounded-full", d.isToday ? "bg-[#BCE2DA]" : "bg-brand/60")} />
+                      ) : (
+                        <span className="h-1.5 w-1.5" />
                       )}
-                    </div>
-
-                    <CircularProgressRing done={completedTodayIds.size} total={orderedExercises.length} label={pc.ringToday} />
-                  </div>
-
-                  {/* 3-Column Health Telemetry Strip */}
-                  <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/16 bg-white/12 p-2.5 backdrop-blur-md text-center">
-                    <div>
-                      <p className="font-display text-base sm:text-lg font-extrabold tabular-nums">
-                        {streakDays}d
-                      </p>
-                      <p className="text-[10px] font-semibold text-white/75">{pc.streakLabel}</p>
-                    </div>
-                    <div className="border-x border-white/16">
-                      <p className="font-display text-base sm:text-lg font-extrabold text-[#9ff0e1] tabular-nums">
-                        {latestPainScore !== null ? `${latestPainScore}/10` : "—"}
-                      </p>
-                      <p className="text-[10px] font-semibold text-white/75">{pc.painLabel}</p>
-                    </div>
-                    <div>
-                      <p className="font-display text-base sm:text-lg font-extrabold tabular-nums">
-                        ~{totalMinutes}m
-                      </p>
-                      <p className="text-[10px] font-semibold text-white/75">{pc.durationLabel}</p>
-                    </div>
-                  </div>
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* 2. 4 CIRCULAR QUICK-ACTION BUTTONS */}
-              <div className="grid grid-cols-4 gap-2 sm:hidden">
-                <button
-                  type="button"
-                  onClick={() => openPlayer(orderedExercises, nextPendingIndex)}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer"
-                >
-                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
-                    <Play className="h-5 w-5 fill-brand text-brand" aria-hidden="true" />
-                  </span>
-                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickTrain}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("progress")}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer"
-                >
-                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
-                    <Activity className="h-5 w-5 text-navy" aria-hidden="true" />
-                  </span>
-                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickPain}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("calendar")}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer"
-                >
-                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
-                    <CalendarDays className="h-5 w-5 text-brand" aria-hidden="true" />
-                  </span>
-                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickVisits}</span>
-                </button>
-                <a
-                  href={`${BUSINESS.whatsappUrl}?text=${encodeURIComponent(`Hola ${therapistName}, tengo una consulta sobre mi rutina en CAT Centre.`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-col items-center gap-1.5"
-                >
-                  <span className="flex h-13 w-13 items-center justify-center rounded-full border border-[#dce5ed] bg-white shadow-[0_6px_18px_rgba(13,59,102,0.06)] active:scale-95 transition-transform">
-                    <MessageCircle className="h-5 w-5 text-ok" aria-hidden="true" />
-                  </span>
-                  <span className="font-accent text-[11px] font-semibold text-navy">{pc.quickPhysio}</span>
-                </a>
-              </div>
+              <section className="cat-recovery cat-card">
+                <svg className="cat-waves" aria-hidden="true" viewBox="0 0 360 200" preserveAspectRatio="none">
+                  {Array.from({length:10},(_,i)=><path key={i} d={`M-12 ${166+i*5} C135 ${196+i*6} 165 ${72+i*6} 248 ${82+i*5} S350 ${52+i*7} 380 ${16+i*7}`} fill="none" stroke="#008b7b" strokeOpacity=".13" strokeWidth="1.25"/>)}
+                </svg>
+                <div className="relative flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="mb-2 flex items-center gap-1.5 text-sm font-bold text-[#116761]"><Activity size={18} className="shrink-0"/>{programTitle}</p>
+                    <h2 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-navy sm:text-4xl">
+                      {!orderedExercises.length ? copy.noZonesTitle : completedTodayIds.size >= orderedExercises.length ? pc.routineDone : pc.pending(orderedExercises.length-completedTodayIds.size)}
+                    </h2>
+                    <p className="mt-2 text-sm font-semibold text-muted">{motto[locale]}</p>
+                  </div>
+                  <CircularProgressRing done={completedTodayIds.size} total={orderedExercises.length} label={pc.ringToday}/>
+                </div>
+                {orderedExercises.length>0 && <button type="button" className="cat-btn-primary relative my-4 w-full justify-center sm:w-auto" onClick={()=>openPlayer(orderedExercises,nextPendingIndex)}>
+                  <Play className="size-4 fill-current"/>{pc.startGuided}
+                </button>}
+                <div className="cat-metrics relative grid grid-cols-3 gap-1 rounded-[20px] bg-white/70 py-3 text-center text-xs font-semibold text-muted">
+                  <div><strong>{streakDays} d</strong>{pc.streakLabel}</div>
+                  <div><strong>{latestPainScore!==null ? latestPainScore+"/10":"—"}</strong>{pc.painLabel}</div>
+                  <div><strong>{totalMinutes} min</strong>{pc.durationLabel}</div>
+                </div>
+              </section>
 
               {/* 3. VISLUME TELEMEDICINE CARD: Therapist Profile + Next Clinic Visit + Actions */}
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="cat-care grid items-stretch gap-4 md:grid-cols-3">
                 <div className="cat-telemed-card rounded-[26px] p-4 space-y-3.5 md:col-span-2">
                   <div className="flex items-center gap-3.5">
                     <div className="relative shrink-0">
@@ -841,21 +740,17 @@ function PatientDashboardShell({
                         alt={therapistName}
                         width={56}
                         height={56}
-                        className="h-14 w-14 rounded-2xl object-cover object-top border border-[#e3eaf0] shadow-xs"
+                        className="size-16 rounded-full object-cover object-top border border-[#e3eaf0] shadow-xs"
                       />
-                      <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-ok ring-2 ring-white" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="truncate font-display text-base font-extrabold text-navy">
                           {therapistName}
                         </p>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff5e6] px-2 py-0.5 text-[10px] font-bold text-[#9a5700]">
-                          <Star className="h-2.5 w-2.5 fill-amber text-amber" aria-hidden="true" />
-                          5.0
-                        </span>
                       </div>
-                      <p className="truncate text-xs font-medium text-muted">{pc.physioRole}</p>
+                      <p className="text-sm text-muted">{pc.physioRole}</p>
+                      {remainingDays !== null && <span className="text-xs font-bold text-[#116761]">{pc.daysLeft(remainingDays)}</span>}
                     </div>
                   </div>
 
@@ -908,7 +803,7 @@ function PatientDashboardShell({
                 <button
                   type="button"
                   onClick={() => setTab("progress")}
-                  className="cat-telemed-card rounded-[26px] p-4 text-left flex flex-col justify-between gap-3 hover:border-brand transition-colors cursor-pointer"
+                  className="cat-activity cat-telemed-card rounded-[26px] p-4 text-left flex flex-col justify-between gap-3 hover:border-brand transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between w-full">
                     <div>
@@ -916,7 +811,7 @@ function PatientDashboardShell({
                         {pc.activity7d}
                       </p>
                       <p className="mt-0.5 font-display text-lg font-extrabold text-navy tabular-nums">
-                        {logs.length} {pc.exAbbr}
+                        {sevenDayStrip.reduce((sum,d)=>sum+d.count,0)} {pc.exAbbr}
                       </p>
                     </div>
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-sky text-brand">
@@ -927,7 +822,7 @@ function PatientDashboardShell({
                     {sevenDayStrip.map((d) => (
                       <div key={d.key} className="h-full rounded-full bg-[#edf1f5] flex items-end overflow-hidden">
                         <div
-                          className="w-full rounded-full bg-gradient-to-t from-navy to-brand"
+                          className="w-full rounded-full bg-brand"
                           style={{
                             height: `${d.count > 0 ? Math.min(100, Math.max(28, (d.count / Math.max(1, orderedExercises.length)) * 100)) : 0}%`,
                           }}
@@ -938,37 +833,6 @@ function PatientDashboardShell({
                 </button>
               </div>
 
-              {/* 4. 7-DAY SCHEDULE CAPSULE STRIP */}
-              <div className="cat-telemed-card rounded-[24px] p-3">
-                <div className="grid grid-cols-7 gap-1.5">
-                  {sevenDayStrip.map((d) => (
-                    <button
-                      key={d.key}
-                      type="button"
-                      onClick={() => setTab("calendar")}
-                      className={cn(
-                        "flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-2xl transition-all cursor-pointer tabular-nums",
-                        d.isToday
-                          ? "bg-navy text-white shadow-sm"
-                          : d.done
-                          ? "bg-ok-soft text-navy border border-ok/20"
-                          : "bg-[#f8fafc] text-muted border border-[#e7edf2]"
-                      )}
-                    >
-                      <span className="text-[10px] font-bold uppercase">{d.dayShort}</span>
-                      <span className="font-display text-sm font-extrabold">{d.dayNum}</span>
-                      {d.done ? (
-                        <Check className={cn("h-3 w-3", d.isToday ? "text-[#7be3d0]" : "text-ok")} aria-hidden="true" />
-                      ) : d.scheduled ? (
-                        <span className={cn("h-1.5 w-1.5 rounded-full", d.isToday ? "bg-[#7be3d0]" : "bg-brand/60")} />
-                      ) : (
-                        <span className="h-1.5 w-1.5" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* 5. TODAY'S EXERCISES (Wrapped Zone Chips + Numbered Telemedicine Cards) */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -977,7 +841,7 @@ function PatientDashboardShell({
                   </h3>
                   <button
                     type="button"
-                    onClick={() => setTab("routine")}
+                    onClick={() => {setByDay(false);setActiveZoneId(null);setTab("routine")}}
                     className="text-xs font-bold text-brand hover:underline cursor-pointer"
                   >
                     {pc.viewByZones}
@@ -1036,7 +900,7 @@ function PatientDashboardShell({
                     <p className="text-sm text-muted">{copy.noZonesBody}</p>
                   </div>
                 ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="cat-exercises grid gap-3 md:grid-cols-2">
                     {visibleTodayExercises.map((ex) => {
                       const idx = orderedExercises.findIndex((item) => item.id === ex.id);
                       const done = completedTodayIds.has(ex.id);
@@ -1048,7 +912,7 @@ function PatientDashboardShell({
                           className={cn(
                             "cat-telemed-card flex items-center gap-3 rounded-[24px] p-3.5 transition-all",
                             done
-                              ? "!bg-[#f2fbf7] !border-ok/25"
+                              ? "!bg-[#e6f7f5] !border-transparent"
                               : isLocked
                               ? "!bg-[#f4f6f8] opacity-85"
                               : "hover:border-brand/50"
@@ -1079,9 +943,6 @@ function PatientDashboardShell({
                                 <Play className="h-5 w-5 fill-white text-white drop-shadow" aria-hidden="true" />
                               )}
                             </span>
-                            <span className="absolute bottom-1 right-1 rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm tabular-nums">
-                              {ex.estimated_minutes ?? 4}m
-                            </span>
                           </button>
 
                           <button
@@ -1097,7 +958,7 @@ function PatientDashboardShell({
                                 className={cn(
                                   "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold",
                                   done
-                                    ? "bg-ok-soft text-ok"
+                                    ? "bg-white text-navy"
                                     : isLocked
                                     ? "bg-warn-soft text-warn"
                                     : "bg-brand-sky text-brand"
@@ -1110,7 +971,7 @@ function PatientDashboardShell({
                             <p
                               className={cn(
                                 "font-display text-sm font-extrabold leading-snug line-clamp-2",
-                                done ? "text-ok line-through" : isLocked ? "text-muted" : "text-navy"
+                                isLocked ? "text-muted" : "text-navy"
                               )}
                             >
                               {localizeField(ex, "title", locale)}
@@ -1132,9 +993,9 @@ function PatientDashboardShell({
                                 : "Marcar como hecho"
                             }
                             className={cn(
-                              "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-all cursor-pointer",
+                              "flex size-11 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer",
                               done
-                                ? "bg-ok text-white shadow-sm"
+                                ? "bg-navy text-white ring-4 ring-white/80"
                                 : isLocked
                                 ? "border border-[#dde5ec] bg-[#eaeff3] text-muted"
                                 : "border-2 border-[#d5dfe8] bg-[#f8fafc] text-navy hover:border-brand hover:bg-brand-sky"
@@ -1143,7 +1004,7 @@ function PatientDashboardShell({
                             {isLocked ? (
                               <Lock className="h-4.5 w-4.5" aria-hidden="true" />
                             ) : (
-                              <Check className={cn("h-5 w-5", !done && "opacity-40")} aria-hidden="true" />
+                              done && <Check strokeWidth={2.6} className="size-5" aria-hidden="true" />
                             )}
                           </button>
                         </article>
@@ -1161,6 +1022,11 @@ function PatientDashboardShell({
             <div className="mx-auto max-w-5xl space-y-5">
               {!activeZone ? (
                 <>
+                  <div className="cat-segment">
+                    <button type="button" aria-pressed={!byDay} onClick={()=>setByDay(false)}>{pc.myZones}</button>
+                    <button type="button" aria-pressed={byDay} onClick={()=>setByDay(true)}>{{es:"Por días",ca:"Per dies",en:"By day",fr:"Par jour"}[locale]}</button>
+                  </div>
+                  {byDay ? <RoutineDays locale={locale} exercises={orderedExercises} logs={logs} open={openPlayer}/> : <>
                   <div>
                     <h2 className="font-display text-2xl font-extrabold text-navy">
                       {pc.myZones}
@@ -1206,7 +1072,7 @@ function PatientDashboardShell({
                             </div>
                             <div className="h-2 w-full overflow-hidden rounded-full bg-surface-alt">
                               <div
-                                className="h-full rounded-full bg-gradient-to-r from-navy to-brand transition-all"
+                                className="h-full rounded-full bg-brand transition-all"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -1215,6 +1081,7 @@ function PatientDashboardShell({
                       );
                     })}
                   </div>
+                  </>}
                 </>
               ) : (
                 <div className="space-y-5">

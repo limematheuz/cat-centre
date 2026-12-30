@@ -1,5 +1,5 @@
+import { ActivityChart } from "../portal/ActivityChart";
 import {
-  Activity,
   ArrowRight,
   CalendarClock,
   ClockAlert,
@@ -41,16 +41,16 @@ function ActiveRateRing({ pct }: { pct: number }) {
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - Math.min(100, Math.max(0, pct)) / 100);
   return (
-    <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+    <div className="relative flex size-24 sm:size-32 shrink-0 items-center justify-center">
       <svg className="h-full w-full -rotate-90" viewBox="0 0 72 72" aria-hidden="true">
-        <circle cx="36" cy="36" r={r} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="6.5" />
+        <circle cx="36" cy="36" r={r} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="7" />
         <circle
           cx="36"
           cy="36"
           r={r}
           fill="none"
-          stroke="#7be3d0"
-          strokeWidth="6.5"
+          stroke="#BCE2DA"
+          strokeWidth="7"
           strokeLinecap="round"
           strokeDasharray={circ}
           strokeDashoffset={offset}
@@ -96,7 +96,7 @@ export function OverviewPanel({
     );
     return { key, label, total };
   });
-  const maxBar = Math.max(1, ...bars.map((b) => b.total));
+
   const totalWeeklyLogs = bars.reduce((sum, b) => sum + b.total, 0);
 
   const attentionList = Array.from(
@@ -105,62 +105,25 @@ export function OverviewPanel({
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Immersive Health-Tracker Hero Card with Ring & Telemetry Strip */}
-      <div className="relative overflow-hidden rounded-[28px] p-5 sm:p-7 text-white shadow-[0_18px_42px_rgba(13,59,102,0.2)]">
-        <img
-          src="/images/hero-equip-1600.webp"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-28"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(130deg, rgba(13,59,102,0.96) 0%, rgba(16,82,110,0.9) 55%, rgba(0,139,123,0.78) 100%)",
-          }}
-        />
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-white/16 px-2.5 py-0.5 font-accent text-[10px] font-bold uppercase tracking-wider text-[#B8EAE0] backdrop-blur-md">
-                <Activity className="h-3 w-3" aria-hidden="true" />
-                CAT Centre · Live
-              </p>
-              <h2 className="mt-2 font-display text-xl sm:text-3xl font-extrabold leading-tight">
-                Centro de Control Clínico
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm text-white/80">
-                {zones.length} zonas · {exercises.length} ejercicios · {activeWorkers.length} fisios activos
-              </p>
-            </div>
-            <ActiveRateRing pct={activePct} />
+      <section className="cat-staff-cover relative isolate overflow-hidden rounded-[26px] bg-navy px-5 py-6 text-white sm:px-8 sm:py-9">
+        <img src="/images/hero-equip-1600.webp" alt=""
+          className="absolute inset-y-0 right-0 -z-10 h-full w-3/4 object-cover object-center opacity-30 [mask-image:linear-gradient(to_right,transparent,black)]" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="mb-2 font-accent text-[11px] font-bold uppercase tracking-widest text-[#BCE2DA]">CAT Centre · Últimos 7 días</p>
+            <h2 className="font-display text-xl font-extrabold leading-tight sm:text-3xl">{totalWeeklyLogs} ejercicios registrados</h2>
+            <p className="mt-2 text-xs text-white/85 sm:text-sm">{zones.length} zonas · {exercises.length} ejercicios</p>
+            <button type="button" onClick={() => onNavigate("calendar")}
+              className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-navy hover:bg-brand-sky">
+              {pendingAppointments ? `${pendingAppointments} citas pendientes` : "Ver agenda"} <ArrowRight size={15} />
+            </button>
           </div>
-
-          {/* 3-Column Translucent Telemetry Strip */}
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/16 bg-white/12 p-2.5 backdrop-blur-md text-center">
-            <div>
-              <p className="font-display text-lg sm:text-xl font-extrabold tabular-nums">
-                {activePatients.length}
-              </p>
-              <p className="text-[10px] font-semibold text-white/75">Activos</p>
-            </div>
-            <div className="border-x border-white/16">
-              <p className="font-display text-lg sm:text-xl font-extrabold text-[#ffcf99] tabular-nums">
-                {pendingAppointments}
-              </p>
-              <p className="text-[10px] font-semibold text-white/75">Citas pend.</p>
-            </div>
-            <div>
-              <p className="font-display text-lg sm:text-xl font-extrabold text-[#9ff0e1] tabular-nums">
-                {totalWeeklyLogs}
-              </p>
-              <p className="text-[10px] font-semibold text-white/75">Logs 7d</p>
-            </div>
+          <div className="shrink-0 text-center">
+            <ActiveRateRing pct={activePct} />
+            <p className="text-[11px] font-semibold">Pacientes activos</p>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Mobile Circular Quick-Action Buttons (Telemedicine / Revolut style) */}
       <div className="grid grid-cols-4 gap-2 sm:hidden">
@@ -205,7 +168,7 @@ export function OverviewPanel({
             bar: activePct,
           },
           {
-            label: "Caducan < 7 días",
+            label: "Caducan en ≤ 7 días",
             value: expiredOrSoon.length,
             icon: ClockAlert,
             tone: "bg-alert-soft text-alert",
@@ -222,26 +185,24 @@ export function OverviewPanel({
             label: "Equipo activo",
             value: activeWorkers.length,
             icon: UserCheck,
-            tone: "bg-ok-soft text-ok",
+            tone: "bg-surface-alt text-navy",
             bar: workers.length ? Math.round((activeWorkers.length / workers.length) * 100) : 0,
           },
         ].map((s) => {
           const Icon = s.icon;
           return (
             <article key={s.label} className="cat-telemed-card rounded-[24px] p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
                 <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${s.tone}`}>
                   <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                 </span>
-                <p className="font-display text-2xl sm:text-3xl font-extrabold text-navy tabular-nums">
-                  {s.value}
-                </p>
+                <p className="text-xs font-bold leading-tight text-navy sm:text-sm">{s.label}</p>
               </div>
-              <p className="text-xs font-semibold text-muted">{s.label}</p>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-navy tabular-nums">{s.value}</p>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#edf1f5]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-navy to-brand"
-                  style={{ width: `${Math.max(s.value > 0 ? 18 : 0, s.bar)}%` }}
+                  className="h-full rounded-full bg-brand"
+                  style={{ width: `${s.bar}%` }}
                 />
               </div>
             </article>
@@ -250,7 +211,7 @@ export function OverviewPanel({
       </div>
 
       {/* Main Content Cards: Adherence + Attention + Specialists */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3">
         {/* Global Patient Adherence Chart */}
         <div className="cat-telemed-card rounded-[26px] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -264,22 +225,7 @@ export function OverviewPanel({
               {totalWeeklyLogs} total
             </span>
           </div>
-          <div className="grid grid-cols-7 items-end gap-2 h-36 pt-2">
-            {bars.map((b) => (
-              <div key={b.key} className="flex h-full flex-col items-center justify-end gap-1.5">
-                <span className="font-accent text-[10px] font-bold text-navy tabular-nums">
-                  {b.total > 0 ? b.total : ""}
-                </span>
-                <div className="flex w-full max-w-[30px] flex-1 items-end overflow-hidden rounded-full bg-[#edf1f5]">
-                  <div
-                    className="w-full rounded-full bg-gradient-to-t from-navy via-brand to-brand-bright transition-all duration-500"
-                    style={{ height: `${b.total > 0 ? Math.max(18, Math.round((b.total / maxBar) * 100)) : 0}%` }}
-                  />
-                </div>
-                <span className="font-accent text-[10px] font-bold text-muted">{b.label}</span>
-              </div>
-            ))}
-          </div>
+          <ActivityChart data={bars.map(b=>({label:b.label,value:b.total}))} type="activity" label="Ejercicios"/>
         </div>
 
         {/* Telemedicine-Style Attention Queue */}

@@ -171,7 +171,7 @@ export function EventDrawer({
     editingItem?.source === "event" ||
     (editingItem?.source === "appointment" && canDeleteAppointments);
 
-  async function handleSave(e: React.FormEvent) {
+  async function handleSave(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     setErrorMsg(null);

@@ -190,7 +190,7 @@ export function TestimonialsAndFaqSection({ dict, locale = "ca" }: Props) {
     row2Ref.current?.scrollBy({ left: -delta, behavior: "smooth" });
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!authorName.trim() || !quote.trim()) return;
     setSubmitting(true);

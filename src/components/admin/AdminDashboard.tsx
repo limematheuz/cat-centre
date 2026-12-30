@@ -1,6 +1,6 @@
+import { PwaInstallBanner } from "@/components/portal/PwaInstallWidget";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Bell,
   CalendarDays,
   ChevronDown,
   CircleUserRound,
@@ -45,7 +45,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LanguageMenu } from "@/components/ui/language-menu";
 import {
   type BellEntry,
   NotificationBellPopover,
@@ -478,7 +477,7 @@ function DashboardShell({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0 bg-[#f4f7f9]">
+      <SidebarInset className="h-dvh min-w-0 bg-[#f4f7f9] lg:h-[calc(100dvh-1rem)]">
         {/* Mobile Telemedicine Top Header */}
         <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#e2e9ef] bg-[#f4f7f9]/92 px-4 py-3 backdrop-blur-xl lg:hidden">
           <button
@@ -504,11 +503,6 @@ function DashboardShell({
             </div>
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            <LanguageMenu
-              locale={locale}
-              onLocaleChange={onLocaleChange}
-              className="h-9 bg-white border-[#dce4ec] shadow-xs"
-            />
             <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dce4ec] bg-white shadow-xs">
               <NotificationBellPopover
                 badgeCount={pendingAppointments}
@@ -536,8 +530,6 @@ function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Language Switcher Menu (Admin & Worker) */}
-            <LanguageMenu locale={locale} onLocaleChange={onLocaleChange} />
 
             {/* Notifications Bell Popover */}
             <NotificationBellPopover
@@ -594,7 +586,7 @@ function DashboardShell({
           </div>
         </header>
 
-        <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-3.5 pt-4 pb-28 sm:px-5 lg:p-6">
+        <div key={activeTab} data-view={activeTab} className="cat-dashboard min-h-0 flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-3.5 pt-4 pb-28 sm:px-5 lg:p-6">
           {loadError && (
             <p className="mb-4 rounded-2xl border border-alert-border bg-alert-soft px-4 py-3 text-sm font-semibold text-alert">
               {loadError}
@@ -667,11 +659,10 @@ function DashboardShell({
           {activeTab === "reviews" && isAdmin && <ReviewsPanel />}
 
           {activeTab === "profile" && (
-            <ProfilePanel
-              profile={profile}
-              locale={locale}
-              onProfileUpdated={onProfileChange}
-            />
+            <div className="space-y-5">
+              <ProfilePanel profile={profile} locale={locale} onProfileUpdated={onProfileChange} />
+              <div className="mx-auto max-w-3xl"><PwaInstallBanner locale={locale} /></div>
+            </div>
           )}
         </div>
       </SidebarInset>
@@ -772,7 +763,7 @@ export function AdminDashboard() {
       .finally(() => setBooting(false));
   }, []);
 
-  async function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoggingIn(true);
     setLoginError(null);

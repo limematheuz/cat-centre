@@ -1,6 +1,10 @@
 import { useState } from "react";
 import {
   Activity,
+  ChevronDown,
+  List,
+  LayoutGrid,
+  LoaderCircle,
   CreditCard,
   Dumbbell,
   Eye,
@@ -20,24 +24,12 @@ import {
   getRemainingDays,
   isExpired,
 } from "@/lib/auth-identifier";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import type { BodyZone, ExerciseItem, PatientOverviewRow, PaymentStatus } from "@/lib/types";
 import type { IssuedCredentials } from "./CredentialsDialog";
@@ -75,7 +67,15 @@ export function PatientsPanel({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [compact, setCompact] = useState(false);
+  const [confirmation, setConfirmation] = useState<{
+    patient: PatientOverviewRow;
+    action: "renew" | "revoke" | "delete";
+  } | null>(null);
+  function requestConfirmation(patient: PatientOverviewRow, action: "renew" | "revoke" | "delete") {
+    setErrorMsg(null);
+    setConfirmation({ patient, action });
+  }
   const [assigningPatient, setAssigningPatient] = useState<PatientOverviewRow | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -145,7 +145,7 @@ export function PatientsPanel({
     setErrorMsg(null);
   }
 
-  async function handleCreate(e: React.FormEvent) {
+  async function handleCreate(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setCreating(true);
     setErrorMsg(null);
@@ -183,7 +183,7 @@ export function PatientsPanel({
     }
   }
 
-  async function handleSaveEdit(e: React.FormEvent) {
+  async function handleSaveEdit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editingPatient) return;
     setSavingEdit(true);
@@ -220,6 +220,7 @@ export function PatientsPanel({
         renewMonths: 2,
         paymentStatus: "paid",
       });
+      setConfirmation(null);
       onShowCredentials({
         fullName: p.full_name,
         loginCode: p.login_code,
@@ -246,6 +247,7 @@ export function PatientsPanel({
     setErrorMsg(null);
     try {
       await adminUsersRepository.updateUser({ userId: p.id, isActive: !p.is_active });
+      setConfirmation(null);
       notify({
         title: p.is_active ? "Acceso revocado" : "Acceso activado",
         description: p.full_name,
@@ -286,7 +288,7 @@ export function PatientsPanel({
     setErrorMsg(null);
     try {
       await adminUsersRepository.deleteUser(p.id);
-      setConfirmDeleteId(null);
+      setConfirmation(null);
       notify({
         title: "Paciente eliminado",
         description: p.full_name,
@@ -305,9 +307,7 @@ export function PatientsPanel({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-display text-2xl font-extrabold text-navy">Pacientes</h2>
-          <p className="text-sm text-muted">
-            Control de accesos, vigencia (2 meses), pagos, adherencia semanal y rutinas personalizadas.
-          </p>
+          <p className="text-sm text-muted">{patients.length} pacientes · Accesos, pagos y rutinas</p>
         </div>
         <button type="button" onClick={openCreate} className="cat-btn-primary text-sm shrink-0">
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -323,7 +323,7 @@ export function PatientsPanel({
 
       {/* Search + wrapped filters */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full max-w-sm">
+        <div className="relative w-full lg:max-w-sm">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
             aria-hidden="true"
@@ -332,7 +332,8 @@ export function PatientsPanel({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre, usuario o teléfono..."
+            aria-label="Buscar paciente"
+            placeholder="Nombre, usuario o teléfono"
             className="!pl-10 min-h-10 h-10 text-sm"
           />
         </div>
@@ -361,179 +362,258 @@ export function PatientsPanel({
         </div>
       </div>
 
-      {/* Responsive Table */}
-      <div className="cat-card overflow-hidden">
-        <div className="cat-table-wrapper" role="region" aria-label="Tabla de pacientes" tabIndex={0}>
-          <table className="cat-table">
-            <thead>
-              <tr>
-                <th>Paciente</th>
-                <th>Acceso (2 meses)</th>
-                <th>Seguimiento 7d</th>
-                <th>Pago</th>
-                <th>Rutina</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-sm text-muted">
-                    No hay pacientes con este filtro.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((p) => {
-                  const days = getRemainingDays(p.expires_at);
-                  const expired = isExpired(p.expires_at);
-                  const paid = p.subscription?.payment_status === "paid";
-                  const zonesCount = new Set(
-                    p.assignments
-                      .map((a) => exercises.find((e) => e.id === a.exercise_id)?.zone_id)
-                      .filter(Boolean)
-                  ).size;
-                  const adh = computeAdherenceSummary(p);
-
-                  return (
-                    <tr key={p.id}>
-                      <th>
-                        <p className="font-display font-bold text-navy">{p.full_name}</p>
-                        <p className="text-xs font-mono text-brand break-all">{p.login_code}</p>
-                        {p.phone && <p className="text-[11px] text-muted tabular-nums">{p.phone}</p>}
-                        <p className="text-[10px] text-muted mt-0.5">
-                          Antigüedad: {formatSeniority(p.first_enrolled_at, "es")}
-                        </p>
-                      </th>
-                      <td data-label="Acceso">
-                        {!p.is_active ? (
-                          <Badge variant="alert">De baja</Badge>
-                        ) : expired ? (
-                          <div>
-                            <Badge variant="alert">Caducado</Badge>
-                            <p className="mt-0.5 text-[11px] text-muted tabular-nums">
-                              {formatShortDate(p.expires_at, "es")}
-                            </p>
-                          </div>
-                        ) : (
-                          <div>
-                            <Badge variant={days !== null && days <= 7 ? "warn" : "ok"} className="tabular-nums">
-                              {days !== null ? `${days} días` : "Sin límite"}
-                            </Badge>
-                            <p className="mt-0.5 text-[11px] text-muted tabular-nums">
-                              Hasta {formatShortDate(p.expires_at, "es")}
-                            </p>
-                          </div>
-                        )}
-                      </td>
-                      <td data-label="Seguimiento">
-                        <div className="flex flex-col gap-1 items-end sm:items-start">
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-navy tabular-nums">
-                            <Activity className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                            {adh.activeDays} días activos
-                          </span>
-                          {adh.latestPain !== null ? (
-                            <Badge
-                              variant={adh.latestPain >= 6 ? "alert" : adh.latestPain >= 4 ? "warn" : "ok"}
-                              className="tabular-nums"
-                            >
-                              Dolor {adh.latestPain}/10
-                            </Badge>
-                          ) : (
-                            <span className="text-[11px] text-muted">Sin registros</span>
-                          )}
-                        </div>
-                      </td>
-                      <td data-label="Pago">
-                        <button
-                          type="button"
-                          disabled={busyId === p.id}
-                          onClick={() => handleTogglePayment(p)}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                            paid
-                              ? "bg-ok-soft text-ok border border-ok/20"
-                              : "bg-warn-soft text-warn border border-warn/20"
-                          }`}
-                          title="Pulsar para cambiar estado de pago"
-                        >
-                          <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                          {paid ? "Pagado" : "Pendiente"}
-                        </button>
-                      </td>
-                      <td data-label="Rutina">
-                        <button
-                          type="button"
-                          onClick={() => setAssigningPatient(p)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-brand-sky px-3 py-1 text-xs font-bold text-brand hover:bg-brand-sky-deep cursor-pointer tabular-nums"
-                        >
-                          <Dumbbell className="h-3.5 w-3.5" aria-hidden="true" />
-                          {p.assignments.length} ({zonesCount} z.)
-                        </button>
-                      </td>
-                      <td data-label="Acciones">
-                        <div className="flex flex-wrap gap-1.5 justify-end sm:justify-start">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(p)}
-                            title="Editar ficha del paciente"
-                            className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-bold text-navy hover:bg-brand-sky cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === p.id}
-                            onClick={() => handleRenewPassword(p)}
-                            title="Nueva contraseña y renovar +2 meses"
-                            className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-bold text-navy hover:bg-brand-sky cursor-pointer"
-                          >
-                            <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                            +2m
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === p.id}
-                            onClick={() => handleToggleActive(p)}
-                            title={p.is_active ? "Revocar acceso" : "Dar acceso"}
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                              p.is_active
-                                ? "bg-stone text-navy hover:bg-alert-soft hover:text-alert"
-                                : "bg-ok-soft text-ok"
-                            }`}
-                          >
-                            <Power className="h-3.5 w-3.5" aria-hidden="true" />
-                            {p.is_active ? "Revocar" : "Dar acceso"}
-                          </button>
-                          {confirmDeleteId === p.id ? (
-                            <button
-                              type="button"
-                              disabled={busyId === p.id}
-                              onClick={() => handleDelete(p)}
-                              className="cat-btn-danger py-1 px-2.5 text-xs"
-                            >
-                              Confirmar
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(p.id)}
-                              title="Eliminar paciente"
-                              className="rounded-full p-1.5 text-muted hover:bg-alert-soft hover:text-alert cursor-pointer"
-                              aria-label={`Eliminar ${p.full_name}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-muted" aria-live="polite">
+          {filtered.length} de {patients.length}
+        </span>
+        <div className="flex rounded-full bg-surface-alt p-1" role="group" aria-label="Vista de pacientes">
+          {[false, true].map((dense) => {
+            const Icon = dense ? List : LayoutGrid;
+            return (
+              <button
+                key={String(dense)}
+                type="button"
+                aria-pressed={compact === dense}
+                onClick={() => setCompact(dense)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold text-muted aria-pressed:bg-white aria-pressed:text-navy aria-pressed:shadow-xs"
+              >
+                <Icon size={15} />
+                {dense ? "Compacta" : "Tarjetas"}
+              </button>
+            );
+          })}
         </div>
       </div>
+      <div className={compact ? "space-y-1" : "grid items-start gap-3 xl:grid-cols-2"}>
+        {filtered.length === 0 && <p className="text-sm text-muted">No hay pacientes con este filtro.</p>}
+        {filtered.map((p) => {
+          const days = getRemainingDays(p.expires_at);
+          const expired = isExpired(p.expires_at);
+          const paid = p.subscription?.payment_status === "paid";
+          const exempt = p.subscription?.payment_status === "exempt";
+          const zonesCount = new Set(
+            p.assignments.map((a) => exercises.find((e) => e.id === a.exercise_id)?.zone_id).filter(Boolean),
+          ).size;
+          const adh = computeAdherenceSummary(p);
+
+          return (
+            <details
+              key={p.id}
+              className={`group min-w-0 bg-white text-navy open:ring-1 open:ring-brand/30 ${compact ? "rounded-xl" : "rounded-[22px] shadow-xs"}`}
+            >
+              <summary
+                className={`flex cursor-pointer list-none items-center gap-3 px-4 [&::-webkit-details-marker]:hidden ${compact ? "min-h-11 py-2" : "py-4"}`}
+              >
+                {!compact && (
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-sky text-sm font-bold">
+                    {p.full_name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part[0])
+                      .join("")
+                      .toUpperCase()}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-sm font-bold">{p.full_name}</span>
+                  {!compact && (
+                    <span className="block truncate text-xs text-muted">
+                      {p.phone || p.login_code} · {exempt ? "Exento" : paid ? "Pagado" : "Pago pendiente"}
+                    </span>
+                  )}
+                </span>
+                <Badge
+                  variant={!p.is_active || expired ? "alert" : days !== null && days <= 7 ? "warn" : "sky"}
+                >
+                  {!p.is_active
+                    ? "De baja"
+                    : expired
+                      ? "Caducado"
+                      : days === null
+                        ? "Sin límite"
+                        : `${days} días`}
+                </Badge>
+                <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mx-4 grid grid-cols-2 gap-4 border-t border-border-subtle py-4 text-xs [&_button]:min-h-9">
+                <div className="col-span-2">
+                  <p className="text-xs font-semibold text-navy break-all">{p.login_code}</p>
+                  {p.phone && <p className="text-[11px] text-muted tabular-nums">{p.phone}</p>}
+                  <p className="text-[10px] text-muted mt-0.5">
+                    Antigüedad: {formatSeniority(p.first_enrolled_at, "es")}
+                  </p>
+                  {p.expires_at && (
+                    <p className="text-xs text-muted">Vencimiento {formatShortDate(p.expires_at, "es")}</p>
+                  )}
+                </div>
+                <div>
+                  <p className="mb-1 font-semibold text-muted">Seguimiento</p>
+                  <div className="flex flex-col gap-1 items-start">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-navy tabular-nums">
+                      <Activity className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      {adh.activeDays} días activos
+                    </span>
+                    {adh.latestPain !== null ? (
+                      <Badge
+                        variant={adh.latestPain >= 6 ? "alert" : adh.latestPain >= 4 ? "warn" : "ok"}
+                        className="tabular-nums"
+                      >
+                        Dolor {adh.latestPain}/10
+                      </Badge>
+                    ) : (
+                      <span className="text-[11px] text-muted">Sin registros</span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-1 font-semibold text-muted">Pago</p>
+                  <button
+                    type="button"
+                    disabled={!!busyId}
+                    onClick={() => handleTogglePayment(p)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                      paid
+                        ? "bg-ok-soft text-ok border border-ok/20"
+                        : "bg-warn-soft text-warn border border-warn/20"
+                    }`}
+                    title="Pulsar para cambiar estado de pago"
+                  >
+                    <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                    {exempt ? "Exento" : paid ? "Pagado" : "Pendiente"}
+                  </button>
+                </div>
+                <div>
+                  <p className="mb-1 font-semibold text-muted">Rutina</p>
+                  <button
+                    type="button"
+                    onClick={() => setAssigningPatient(p)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-brand-sky px-3 py-1 text-xs font-bold text-brand hover:bg-brand-sky-deep cursor-pointer tabular-nums"
+                  >
+                    <Dumbbell className="h-3.5 w-3.5" aria-hidden="true" />
+                    {p.assignments.length} ({zonesCount} z.)
+                  </button>
+                </div>
+                <div className="col-span-2">
+                  <p className="mb-1 font-semibold text-muted">Acciones</p>
+                  <div className="flex flex-wrap gap-1.5 justify-start">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(p)}
+                      title="Editar ficha del paciente"
+                      className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-bold text-navy hover:bg-brand-sky cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!!busyId}
+                      onClick={() => requestConfirmation(p, "renew")}
+                      title="Nueva contraseña y renovar +2 meses"
+                      className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-bold text-navy hover:bg-brand-sky cursor-pointer"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      +2m
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!!busyId}
+                      onClick={() => (p.is_active ? requestConfirmation(p, "revoke") : handleToggleActive(p))}
+                      title={p.is_active ? "Revocar acceso" : "Dar acceso"}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                        p.is_active
+                          ? "bg-stone text-navy hover:bg-alert-soft hover:text-alert"
+                          : "bg-ok-soft text-ok"
+                      }`}
+                    >
+                      <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                      {p.is_active ? "Revocar" : "Dar acceso"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!!busyId}
+                      onClick={() => requestConfirmation(p, "delete")}
+                      title="Eliminar paciente"
+                      className="rounded-full p-1.5 text-muted hover:bg-alert-soft hover:text-alert cursor-pointer"
+                      aria-label={`Eliminar ${p.full_name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          );
+        })}
+      </div>
+
+      <Dialog
+        open={!!confirmation}
+        onOpenChange={(open) => {
+          if (!open && !busyId) setConfirmation(null);
+        }}
+      >
+        {confirmation && (
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>
+                {confirmation.action === "renew"
+                  ? "Renovar 2 meses"
+                  : confirmation.action === "revoke"
+                    ? "Revocar acceso"
+                    : "Eliminar paciente"}
+              </DialogTitle>
+              <DialogDescription>
+                <strong className="block mb-2 text-navy">{confirmation.patient.full_name}</strong>
+                {confirmation.action === "renew"
+                  ? "Se generará una nueva contraseña y se marcará el pago como realizado."
+                  : confirmation.action === "revoke"
+                    ? "Perderá el acceso al portal. Podrás volver a activarlo desde su ficha."
+                    : "Se eliminará la cuenta de forma permanente. Esta acción no se puede deshacer."}
+              </DialogDescription>
+            </DialogHeader>
+            {errorMsg && (
+              <p role="alert" className="text-sm text-alert">
+                {errorMsg}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                className="cat-btn-secondary"
+                disabled={!!busyId}
+                onClick={() => setConfirmation(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={!!busyId}
+                className={confirmation.action === "renew" ? "cat-btn-primary" : "cat-btn-danger"}
+                onClick={() => {
+                  const { patient, action } = confirmation;
+                  if (action === "renew") return handleRenewPassword(patient);
+                  if (action === "revoke") return handleToggleActive(patient);
+                  return handleDelete(patient);
+                }}
+              >
+                {busyId ? (
+                  <>
+                    <LoaderCircle className="size-4 animate-spin" /> Procesando…
+                  </>
+                ) : confirmation.action === "renew" ? (
+                  "Renovar"
+                ) : confirmation.action === "revoke" ? (
+                  "Revocar"
+                ) : (
+                  "Eliminar"
+                )}
+              </button>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
 
       {/* Create Patient Shadcn Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -569,7 +649,12 @@ export function PatientsPanel({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="np-email">Email contacto (opcional)</Label>
-                <Input id="np-email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
+                <Input
+                  id="np-email"
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                />
               </div>
             </div>
             <div className="space-y-1.5">
@@ -596,7 +681,11 @@ export function PatientsPanel({
                     <EyeOff className={showPw ? "h-4 w-4" : "hidden"} aria-hidden="true" />
                   </button>
                 </div>
-                <button type="button" onClick={() => setPassword(generateClientPassword())} className="cat-btn-tertiary shrink-0 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPassword(generateClientPassword())}
+                  className="cat-btn-tertiary shrink-0 text-xs"
+                >
                   Generar
                 </button>
               </div>
@@ -632,10 +721,18 @@ export function PatientsPanel({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="np-notes">Notas internas (solo admin)</Label>
-              <Textarea id="np-notes" rows={2} value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} className="text-sm" />
+              <Textarea
+                id="np-notes"
+                rows={2}
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+                className="text-sm"
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setCreateOpen(false)} className="cat-btn-tertiary text-sm">Cancelar</button>
+              <button type="button" onClick={() => setCreateOpen(false)} className="cat-btn-tertiary text-sm">
+                Cancelar
+              </button>
               <button type="submit" disabled={creating} className="cat-btn-primary text-sm">
                 {creating ? "Creando..." : "Crear paciente"}
               </button>
@@ -659,23 +756,52 @@ export function PatientsPanel({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="ep-phone">Teléfono (WhatsApp)</Label>
-                <Input id="ep-phone" type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
+                <Input
+                  id="ep-phone"
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="ep-cemail">Email de contacto</Label>
-                <Input id="ep-cemail" type="email" value={editContactEmail} onChange={(e) => setEditContactEmail(e.target.value)} />
+                <Input
+                  id="ep-cemail"
+                  type="email"
+                  value={editContactEmail}
+                  onChange={(e) => setEditContactEmail(e.target.value)}
+                />
               </div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ep-aemail">Email de acceso (login)</Label>
-              <Input id="ep-aemail" type="email" required value={editAuthEmail} onChange={(e) => setEditAuthEmail(e.target.value)} className="font-mono text-sm" />
+              <Input
+                id="ep-aemail"
+                type="email"
+                required
+                value={editAuthEmail}
+                onChange={(e) => setEditAuthEmail(e.target.value)}
+                className="font-mono text-sm"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ep-notes">Notas internas (solo admin)</Label>
-              <Textarea id="ep-notes" rows={3} value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="text-sm" />
+              <Textarea
+                id="ep-notes"
+                rows={3}
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                className="text-sm"
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingPatient(null)} className="cat-btn-tertiary text-sm">Cancelar</button>
+              <button
+                type="button"
+                onClick={() => setEditingPatient(null)}
+                className="cat-btn-tertiary text-sm"
+              >
+                Cancelar
+              </button>
               <button type="submit" disabled={savingEdit} className="cat-btn-primary text-sm">
                 {savingEdit ? "Guardando..." : "Guardar cambios"}
               </button>

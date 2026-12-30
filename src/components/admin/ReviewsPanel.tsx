@@ -87,8 +87,10 @@ export function ReviewsPanel() {
         <div className="grid gap-4 sm:grid-cols-2">
           {reviews.map((r) => (
             <article key={r.id} className="cat-card p-5 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
+              <div className="flex items-center gap-3">
+                {r.author_avatar_url?.startsWith("https://") ? <img src={r.author_avatar_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-full object-cover"/> :
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-sky font-display text-lg font-bold text-navy">{r.author_name.slice(0,1)}</span>}
+                <div className="min-w-0 flex-1 break-words">
                   <p className="font-display font-bold text-navy">{r.author_name}</p>
                   <p className="text-xs text-muted">{r.therapy_tag} · {r.source}</p>
                 </div>

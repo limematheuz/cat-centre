@@ -4,10 +4,10 @@
   "short_name": "CAT Centre",
   "description": "App privada de ejercicios personalizados, seguimiento diario y citas en CAT Centre (Torroella de Montgrí).",
   "start_url": "/portal/",
-  "scope": "/",
+  "scope": "/portal/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f4f7f9",
+  "background_color": "#f4f8fa",
   "theme_color": "#0d3b66",
   "lang": "ca",
   "icons": [

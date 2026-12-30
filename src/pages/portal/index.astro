@@ -1,4 +1,5 @@
 ---
+import "@/styles/portal.css";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { PatientPortalApp } from "@/components/portal/PatientPortalApp";
 import { getDictionary } from "@/i18n";
@@ -16,12 +17,24 @@ const dict = getDictionary("ca");
   hidePublicChrome={true}
   includeFaqSchema={false}
 >
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#0d3b66" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="CAT Centre" />
+  <Fragment slot="head">
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CAT Centre" />
+    <script is:inline>
+      try { document.documentElement.dataset.reading = localStorage.getItem("cat-reading") || "normal"; } catch {}
+      // The browser may offer installation before React or the profile menu mounts.
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        window.catInstallPrompt = event;
+      });
+      window.addEventListener("appinstalled", () => {
+        window.catInstallPrompt = undefined;
+        window.catInstalled = true;
+      });
+    </script>
+  </Fragment>
   <PatientPortalApp client:load />
   <script is:inline>
     // Auto-recover once if Vite dev re-optimizes deps (504 Outdated Optimize Dep) or chunk hashes update
@@ -35,21 +48,11 @@ const dict = getDictionary("ca");
     });
 
     if ("serviceWorker" in navigator) {
-      var isLocal =
-        location.hostname === "localhost" ||
-        location.hostname === "127.0.0.1" ||
-        location.hostname.endsWith(".local");
-      if (isLocal) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-          regs.forEach(function (r) {
-            r.unregister();
-          });
-        });
-      } else {
-        window.addEventListener("load", function () {
-          navigator.serviceWorker.register("/sw.js").catch(function () {});
-        });
-      }
+      navigator.serviceWorker.register("/sw.js", {
+        scope: "/portal/",
+        updateViaCache: "none",
+      }).catch(console.warn);
     }
   </script>
 </BaseLayout>
+<script>import "@/components/portal/portal-motion";</script>

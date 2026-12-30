@@ -1,3 +1,4 @@
+import { ZONE_IMAGES } from "../portal/zone-images";
 import { useState } from "react";
 import { Plus, Video, FileText, Trash2, Pencil, Upload } from "lucide-react";
 import { adminExercisesRepository } from "@/repositories/admin-exercises.repository";
@@ -112,7 +113,7 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
     }
   }
 
-  async function handleSaveExercise(e: React.FormEvent) {
+  async function handleSaveExercise(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     setErrorMsg(null);
@@ -163,7 +164,7 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  async function handleCreateZone(e: React.FormEvent) {
+  async function handleCreateZone(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!newZoneCa.trim()) return;
     const z = await adminExercisesRepository.createZone({
@@ -187,8 +188,8 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
           </h2>
           <p className="text-sm text-muted">
             {readOnly
-              ? "Vista de consulta para el equipo clínico. Vídeos y guías PDF privadas protegidas por Supabase Storage."
-              : "Incrusta vídeos de YouTube Oculto / Vimeo y sube guías PDF privadas protegidas por Supabase Storage."}
+              ? "Consulta vídeos y guías de ejercicios por zona y nivel."
+              : "Organiza los ejercicios, sus vídeos y las guías para pacientes."}
           </p>
         </div>
         {!readOnly && (
@@ -267,9 +268,13 @@ export function ExercisesPanel({ zones, exercises, readOnly = false, onRefresh }
           )}
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {levelExercises.map((ex) => (
-            <article key={ex.id} className="cat-card p-5 space-y-3">
+            <article key={ex.id} className="cat-card overflow-hidden p-4 space-y-3">
+              <div className="relative">
+                <img src={ZONE_IMAGES[ex.zone_id] || "/images/therapy-fisioterapia.webp"} alt="" loading="lazy" className="h-36 w-full rounded-[18px] object-cover"/>
+                <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-sm font-bold text-navy">{activeZone?.title_es}</span>
+              </div>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="inline-flex rounded-full bg-brand-sky px-2.5 py-0.5 text-[11px] font-bold text-brand">

@@ -1,3 +1,4 @@
+import { teamPortrait } from "../portal/zone-images";
 import { useState } from "react";
 import { Eye, EyeOff, KeyRound, Pencil, Plus, Power, ShieldCheck, Trash2 } from "lucide-react";
 import { adminUsersRepository } from "@/repositories/admin-users.repository";
@@ -58,7 +59,7 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
     setErrorMsg(null);
   }
 
-  async function handleCreate(e: React.FormEvent) {
+  async function handleCreate(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setCreating(true);
     setErrorMsg(null);
@@ -92,7 +93,7 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
     }
   }
 
-  async function handleSaveEdit(e: React.FormEvent) {
+  async function handleSaveEdit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editing) return;
     setSavingEdit(true);
@@ -187,11 +188,13 @@ export function WorkersPanel({ workers, onRefresh, onShowCredentials }: Props) {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {workers.map((w) => (
           <article key={w.id} className="cat-bento-glass rounded-3xl p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              {teamPortrait(w.full_name) ? <img src={teamPortrait(w.full_name)} alt="" className="size-16 shrink-0 rounded-[20px] object-cover object-top"/> :
+              <span className="grid size-14 shrink-0 place-items-center rounded-[20px] bg-brand-sky font-display text-xl font-bold text-navy">{w.full_name.slice(0,1)}</span>}
+              <div className="min-w-0 flex-1">
                 <h3 className="font-display text-lg font-bold text-navy truncate">{w.full_name}</h3>
                 <p className="font-mono text-xs text-brand truncate">{w.login_code}</p>
               </div>

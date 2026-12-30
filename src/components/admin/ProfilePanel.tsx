@@ -1,3 +1,4 @@
+import { ReadingSize } from "../portal/PortalDetails";
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
@@ -142,7 +143,7 @@ export function ProfilePanel({ profile, locale = "es", onProfileUpdated }: Props
     setPhone(profile.phone ?? "");
   }, [profile]);
 
-  async function handleSaveProfile(e: React.FormEvent) {
+  async function handleSaveProfile(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setSavingProfile(true);
     setProfileMsg(null);
@@ -175,7 +176,7 @@ export function ProfilePanel({ profile, locale = "es", onProfileUpdated }: Props
     notify({ title: okText, tone: "success" });
   }
 
-  async function handleChangePassword(e: React.FormEvent) {
+  async function handleChangePassword(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isPatient) return;
 
@@ -237,6 +238,7 @@ export function ProfilePanel({ profile, locale = "es", onProfileUpdated }: Props
         </div>
       </div>
 
+      <ReadingSize locale={locale}/>
       {/* Form 1: Personal Data (Patient: name only | Staff: name, login email, contact email, phone) */}
       <form onSubmit={handleSaveProfile} className="cat-card p-6 space-y-4">
         <div className="flex items-center gap-2 font-display text-base font-extrabold text-navy">

@@ -119,7 +119,7 @@ function DayCell({
         }
       }}
       className={cn(
-        "group relative flex min-h-[110px] flex-col border-b border-r border-border-subtle p-1.5 transition-colors hover:bg-brand-sky/30 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand cursor-pointer",
+        "group relative flex min-w-0 min-h-16 sm:min-h-24 lg:min-h-[max(96px,calc((100dvh-16rem)/6))] flex-col border-b border-r border-border-subtle p-0.5 sm:p-1.5 transition-colors hover:bg-brand-sky/30 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand cursor-pointer",
         outside && "bg-surface-alt/40 text-muted",
         isOver && "bg-brand-sky/60 ring-2 ring-inset ring-brand"
       )}
@@ -150,7 +150,7 @@ function DayCell({
               <button
                 type="button"
                 onClick={(e) => e.stopPropagation()}
-                className="w-fit rounded-md px-1.5 py-0.5 font-accent text-[11px] font-bold text-brand hover:bg-brand-sky cursor-pointer"
+                className="max-w-full rounded-md sm:px-1.5 py-0.5 font-accent text-[11px] font-bold text-brand hover:bg-brand-sky cursor-pointer"
               >
                 + {overflow} más
               </button>
@@ -210,7 +210,7 @@ export function MonthView({
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
 
   return (
-    <div data-slot="month-view" className="flex flex-1 flex-col overflow-hidden">
+    <div data-slot="month-view" className="flex flex-col">
       <div className="grid grid-cols-7 border-b border-border-subtle bg-surface-alt/70">
         {WEEKDAYS.map((wd) => (
           <div
@@ -222,7 +222,7 @@ export function MonthView({
         ))}
       </div>
 
-      <div className="grid flex-1 grid-cols-7 auto-rows-fr border-l border-border-subtle">
+      <div className="grid grid-cols-7 border-l border-border-subtle">
         {days.map((day) => (
           <DayCell
             key={format(day, "yyyy-MM-dd")}

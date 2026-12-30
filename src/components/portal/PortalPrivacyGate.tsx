@@ -116,7 +116,7 @@ export function PortalPrivacyGate({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  async function handleConfirm(e: React.FormEvent) {
+  async function handleConfirm(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!checked) {
       setErrorMsg(c.errRequired);

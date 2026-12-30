@@ -212,7 +212,7 @@ export function AppointmentForm({
     `Hola CAT Centre! Acabo de reservar hora a la web:\n• Teràpia: ${selectedTherapy.title[locale]}\n• Data: ${confirmedDateLabel || dateDisplay}\n• Hora: ${confirmedTimeLabel || selectedTime} h\n• Nom: ${name}\n• Tel: ${phone}${notes ? `\n• Motiu: ${notes}` : ""}`
   )}`;
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !preferredDate || !accepted) {
       setErrorMsg(pc.errRequired);

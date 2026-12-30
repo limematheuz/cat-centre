@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   addMonths,
+  addWeeks,
   eachDayOfInterval,
   endOfMonth,
   endOfWeek,
@@ -55,11 +56,9 @@ const COPY: Record<
     legendClinic: "Cita clínica",
     dayFormat: "EEEE d MMMM",
     clinicAppt: (time) => `Cita a CAT Centre · ${time} h`,
-    completedCount: (n) =>
-      n === 1 ? "1 exercici completat!" : `${n} exercicis completats!`,
+    completedCount: (n) => (n === 1 ? "1 exercici completat!" : `${n} exercicis completats!`),
     avgPain: (avg) => `Molèstia mitjana registrada: ${avg} / 10`,
-    emptyDay:
-      "Sense registres en aquesta data. Completa els exercicis des de la pestanya «Avui».",
+    emptyDay: "Sense registres en aquesta data. Completa els exercicis des de la pestanya «Avui».",
   },
   es: {
     weekHdr: ["L", "M", "X", "J", "V", "S", "D"],
@@ -72,11 +71,9 @@ const COPY: Record<
     legendClinic: "Cita clínica",
     dayFormat: "EEEE d 'de' MMMM",
     clinicAppt: (time) => `Cita en CAT Centre · ${time} h`,
-    completedCount: (n) =>
-      n === 1 ? "¡1 ejercicio completado!" : `¡${n} ejercicios completados!`,
+    completedCount: (n) => (n === 1 ? "¡1 ejercicio completado!" : `¡${n} ejercicios completados!`),
     avgPain: (avg) => `Molestia media registrada: ${avg} / 10`,
-    emptyDay:
-      "Sin registros en esta fecha. Completa tus ejercicios desde la pestaña «Hoy».",
+    emptyDay: "Sin registros en esta fecha. Completa tus ejercicios desde la pestaña «Hoy».",
   },
   en: {
     weekHdr: ["M", "T", "W", "T", "F", "S", "S"],
@@ -89,11 +86,9 @@ const COPY: Record<
     legendClinic: "Clinic visit",
     dayFormat: "EEEE, d MMMM",
     clinicAppt: (time) => `Visit at CAT Centre · ${time}`,
-    completedCount: (n) =>
-      n === 1 ? "1 exercise completed!" : `${n} exercises completed!`,
+    completedCount: (n) => (n === 1 ? "1 exercise completed!" : `${n} exercises completed!`),
     avgPain: (avg) => `Average pain logged: ${avg} / 10`,
-    emptyDay:
-      "No logs for this date. Complete your exercises from the «Today» tab.",
+    emptyDay: "No logs for this date. Complete your exercises from the «Today» tab.",
   },
   fr: {
     weekHdr: ["L", "M", "M", "J", "V", "S", "D"],
@@ -106,37 +101,47 @@ const COPY: Record<
     legendClinic: "RDV clinique",
     dayFormat: "EEEE d MMMM",
     clinicAppt: (time) => `RDV à CAT Centre · ${time}`,
-    completedCount: (n) =>
-      n === 1 ? "1 exercice terminé !" : `${n} exercices terminés !`,
+    completedCount: (n) => (n === 1 ? "1 exercice terminé !" : `${n} exercices terminés !`),
     avgPain: (avg) => `Gêne moyenne enregistrée : ${avg} / 10`,
-    emptyDay:
-      "Aucun enregistrement à cette date. Complétez vos exercices depuis l'onglet «Aujourd'hui».",
+    emptyDay: "Aucun enregistrement à cette date. Complétez vos exercices depuis l'onglet «Aujourd'hui».",
   },
 };
 
-export function PatientCalendarView({
-  logs,
-  appointments,
-  scheduledDays,
-  locale,
-}: Props) {
+export function PatientCalendarView({ logs, appointments, scheduledDays, locale }: Props) {
   const c = COPY[locale] ?? COPY.ca;
   const [month, setMonth] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => format(new Date(), "yyyy-MM-dd"));
 
+  const [weekly, setWeekly] = useState(false);
+  const names = {
+    es: ["Semana", "Mes", "Anterior", "Siguiente"],
+    ca: ["Setmana", "Mes", "Anterior", "Següent"],
+    en: ["Week", "Month", "Previous", "Next"],
+    fr: ["Semaine", "Mois", "Précédent", "Suivant"],
+  }[locale];
+  function move(direction: number) {
+    const target = weekly
+      ? addWeeks(month, direction)
+      : direction > 0
+        ? addMonths(month, 1)
+        : subMonths(month, 1);
+    setMonth(target);
+    setSelectedDay(format(target, "yyyy-MM-dd"));
+  }
   const monthStart = startOfMonth(month);
   const monthEnd = endOfMonth(month);
-  const gridStart = startOfWeek(monthStart, { weekStartsOn: 1 });
-  const gridEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
+  const gridStart = startOfWeek(weekly ? month : monthStart, { weekStartsOn: 1 });
+  const gridEnd = endOfWeek(weekly ? month : monthEnd, { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
 
   const completedMap = useMemo(() => {
-    const m = new Map<string, { count: number; avgPain: number | null }>();
+    const m = new Map<string, { count: number; scores: number; avgPain: number | null }>();
     for (const l of logs) {
-      const curr = m.get(l.completed_date) ?? { count: 0, avgPain: null };
+      const curr = m.get(l.completed_date) ?? { count: 0, scores: 0, avgPain: null };
       curr.count += 1;
       if (l.pain_score !== null) {
-        curr.avgPain = curr.avgPain === null ? l.pain_score : (curr.avgPain + l.pain_score) / 2;
+        curr.avgPain = ((curr.avgPain ?? 0) * curr.scores + l.pain_score) / (curr.scores + 1);
+        curr.scores++;
       }
       m.set(l.completed_date, curr);
     }
@@ -194,16 +199,16 @@ export function PatientCalendarView({
           <div className="flex gap-1.5">
             <button
               type="button"
-              onClick={() => setMonth((m) => subMonths(m, 1))}
-              aria-label={c.prevMonth}
+              onClick={() => move(-1)}
+              aria-label={weekly ? names[2] : c.prevMonth}
               className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 hover:bg-white/25 cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             <button
               type="button"
-              onClick={() => setMonth((m) => addMonths(m, 1))}
-              aria-label={c.nextMonth}
+              onClick={() => move(1)}
+              aria-label={weekly ? names[3] : c.nextMonth}
               className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 hover:bg-white/25 cursor-pointer"
             >
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -214,12 +219,16 @@ export function PatientCalendarView({
 
       {/* Zero-Scroll 7-Column Calendar Card */}
       <div className="cat-telemed-card rounded-[26px] p-4 sm:p-6 space-y-3">
+        <div className="cat-segment mx-auto">
+          {[true, false].map((w, i) => (
+            <button type="button" key={i} aria-pressed={weekly === w} onClick={() => setWeekly(w)}>
+              {names[i]}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-7 text-center">
           {c.weekHdr.map((wd, i) => (
-            <span
-              key={`${wd}-${i}`}
-              className="py-1 font-accent text-xs font-extrabold uppercase text-muted"
-            >
+            <span key={`${wd}-${i}`} className="py-1 font-accent text-xs font-extrabold uppercase text-muted">
               {wd}
             </span>
           ))}
@@ -240,19 +249,24 @@ export function PatientCalendarView({
               <button
                 key={key}
                 type="button"
-                onClick={() => setSelectedDay(key)}
+                aria-pressed={selected}
+                aria-label={format(day, "PPPP", { locale: DATE_LOC[locale] })}
+                onClick={() => {
+                  setSelectedDay(key);
+                  setMonth(day);
+                }}
                 className={cn(
                   "relative flex min-h-[54px] sm:min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border p-1 transition-all cursor-pointer tabular-nums",
                   selected
                     ? "border-navy bg-navy text-surface shadow-md"
                     : comp
-                    ? "border-ok/30 bg-ok-soft text-navy"
-                    : hasAppt
-                    ? "border-amber/40 bg-warn-soft text-navy"
-                    : outside
-                    ? "border-transparent bg-transparent text-muted/45"
-                    : "border-border-subtle/70 bg-surface text-navy hover:bg-brand-sky/50",
-                  today && !selected && "ring-2 ring-brand"
+                      ? "border-ok/30 bg-ok-soft text-navy"
+                      : hasAppt
+                        ? "border-amber/40 bg-warn-soft text-navy"
+                        : outside
+                          ? "border-transparent bg-transparent text-muted/45"
+                          : "border-border-subtle/70 bg-surface text-navy hover:bg-brand-sky/50",
+                  today && !selected && "ring-2 ring-brand",
                 )}
               >
                 <span className="font-display text-sm font-extrabold">{format(day, "d")}</span>
@@ -261,18 +275,18 @@ export function PatientCalendarView({
                     <span
                       className={cn(
                         "flex h-4 w-4 items-center justify-center rounded-full",
-                        selected ? "bg-brand text-white" : "bg-ok text-white"
+                        selected ? "bg-brand text-white" : "bg-ok text-white",
                       )}
                     >
                       <Check className="h-2.5 w-2.5" aria-hidden="true" />
                     </span>
                   )}
                   {!comp && isScheduled && !outside && (
-                    <span className={cn("h-1.5 w-1.5 rounded-full", selected ? "bg-brand-bright" : "bg-brand")} />
+                    <span
+                      className={cn("h-1.5 w-1.5 rounded-full", selected ? "bg-brand-bright" : "bg-brand")}
+                    />
                   )}
-                  {hasAppt && (
-                    <span className="h-2 w-2 rounded-full bg-amber" />
-                  )}
+                  {hasAppt && <span className="h-2 w-2 rounded-full bg-amber" />}
                 </div>
               </button>
             );
@@ -297,7 +311,7 @@ export function PatientCalendarView({
       </div>
 
       {/* Selected Day Summary Widget */}
-      <div className="rounded-3xl border border-border-subtle bg-surface p-5 space-y-3 shadow-xs">
+      <div className="cat-card p-5 space-y-3">
         <p className="font-accent text-xs font-bold uppercase tracking-wider text-muted capitalize">
           {format(new Date(`${selectedDay}T12:00:00`), c.dayFormat, {
             locale: DATE_LOC[locale] ?? ca,
@@ -338,9 +352,7 @@ export function PatientCalendarView({
             <Check className="h-7 w-7 text-ok shrink-0" aria-hidden="true" />
           </div>
         ) : selAppts.length === 0 ? (
-          <p className="text-sm text-muted">
-            {c.emptyDay}
-          </p>
+          <p className="text-sm text-muted">{c.emptyDay}</p>
         ) : null}
       </div>
     </div>

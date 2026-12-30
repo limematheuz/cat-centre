@@ -1,3 +1,4 @@
+import { motto } from "./PortalDetails";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { authRepository } from "@/repositories/auth.repository";
@@ -68,19 +69,19 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
     onSuccess(profile);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     await performLogin(identifier, password);
   }
 
   return (
-    <div className="min-h-dvh grid lg:grid-cols-[1.05fr_0.95fr] bg-canvas">
+    <div className="cat-login min-h-dvh grid lg:grid-cols-[1.05fr_0.95fr]">
       {/* Left visual panel */}
       <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-navy p-12 text-white">
         <img
           src="/images/hero-equip-1600.webp"
           alt="CAT Centre"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-28"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-75"
           width={1536}
           height={635}
         />
@@ -99,7 +100,7 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
             Accés unificat per a pacients, fisioterapeutes i direcció
           </span>
           <h2 className="font-display text-4xl font-extrabold leading-tight">
-            {copy.loginTitle}
+            {motto[locale]}
           </h2>
           <p className="text-sm leading-relaxed text-white/80">{copy.helpBody}</p>
         </div>
@@ -132,6 +133,10 @@ export function PortalLoginView({ copy, locale, onLocaleChange, onSuccess }: Pro
         </div>
 
         <div className="mx-auto my-auto w-full max-w-md py-8">
+          <div className="relative mb-5 overflow-hidden rounded-[24px] lg:hidden">
+            <img className="aspect-[2.4] w-full object-cover" src="/images/hero-equip-828.webp" alt="CAT Centre"/>
+            <p className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-sm font-bold text-navy">{motto[locale]}</p>
+          </div>
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-border-subtle p-1">
               <img src="/brand/cat-isotipo-color.svg" alt="CAT Centre" width={36} height={36} className="h-full w-full object-contain" />

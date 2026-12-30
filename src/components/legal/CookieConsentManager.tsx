@@ -813,7 +813,7 @@ export function CookieConsentManager({ locale }: Props) {
 
               {c.categories.map((cat) => {
                 const Icon = CATEGORY_ICONS[cat.id];
-                const isOn = cat.alwaysOn ? true : draft[cat.id];
+                const isOn = cat.id === "necessary" || cat.alwaysOn || draft[cat.id];
                 const detailsOpen = expandedDetail === cat.id;
 
                 return (

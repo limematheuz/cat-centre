@@ -22,7 +22,6 @@ const adminEmail = getEnv("DEMO_ADMIN_EMAIL") || "elena@gmail.com";
 const adminPass = getEnv("DEMO_ADMIN_PASSWORD");
 const workerEmail = getEnv("DEMO_WORKER_EMAIL") || "trab@gmail.com";
 const workerPass = getEnv("DEMO_WORKER_PASSWORD");
-const activePatEmail = getEnv("DEMO_PATIENT_ACTIVE_EMAIL") || "pac1@gmail.com";
 const activePatPass = getEnv("DEMO_PATIENT_ACTIVE_PASSWORD");
 
 if (!url || !anonKey || !adminPass || !workerPass || !activePatPass) {
@@ -145,7 +144,7 @@ async function run() {
   assert(!admErr && admAuth.session, "Admin (Elena) signs in");
   const admToken = admAuth.session.access_token;
 
-  for (const [zoneId, meta] of Object.entries(ZONE_PDFS)) {
+  for (const meta of Object.values(ZONE_PDFS)) {
     const buf = makePdf(`Guia ${meta.label} CAT Centre`, meta.label);
     const { error } = await admin.storage
       .from("cat-exercise-pdfs")
